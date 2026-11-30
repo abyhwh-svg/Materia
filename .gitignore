@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+.idea/
+.streamlit/secrets.toml
+usgs_report.txt
+.env
+Materia_Backup*/
