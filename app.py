@@ -43,7 +43,25 @@ with st.sidebar:
         "Open Motherboard",
         "https://intergalactic-motherboard.onrender.com/"
     )
+# REQUIRE MOTHERBOARD AUTHENTICATION
+if not st.user.is_logged_in:
+    st.title("🌐 MATERIA")
+    st.subheader("Motherboard Account Required")
 
+    st.info(
+        "Create or connect your free Motherboard account "
+        "to access the scientific laboratories."
+    )
+
+    if st.button("Connect Motherboard Account"):
+        st.login()
+
+    st.link_button(
+        "Create a Free Account",
+        "https://intergalactic-motherboard.onrender.com/"
+    )
+
+    st.stop()
 
 # WEBSITE APPEARANCE
 
