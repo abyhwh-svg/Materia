@@ -12,13 +12,13 @@ import quantum
 import chamber
 import resources
 import usgs_atlas
-
+import universal_account
 st.set_page_config(
     page_title="Materia",
     page_icon="🌐",
     layout="wide"
 )
-
+universal_account.initialize_account_state()
 
 # WEBSITE APPEARANCE
 
