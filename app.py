@@ -62,7 +62,11 @@ if not st.user.is_logged_in:
     )
 
     st.stop()
-
+# UNIVERSAL PERSONAL PROJECT WORKSPACE
+with st.sidebar:
+    st.divider()
+    universal_account.display_user_projects()
+    st.divider()
 # WEBSITE APPEARANCE
 
 st.markdown("""
