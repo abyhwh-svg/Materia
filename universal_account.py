@@ -26,20 +26,27 @@ def initialize_account_state():
 
 def get_user_projects():
     if not st.user.is_logged_in:
-        return []
+        return None
+
+    source = "Account authentication"
 
     try:
         access_token = st.user.tokens["access"]
+
+        source = "Motherboard configuration"
 
         config_response = requests.get(
             MOTHERBOARD_URL + "/api/config",
             timeout=60,
         )
+
         config_response.raise_for_status()
         config = config_response.json()
 
         database_url = config["supabase_url"].rstrip("/")
         publishable_key = config["supabase_publishable_key"]
+
+        source = "Supabase project database"
 
         response = requests.get(
             database_url + "/rest/v1/user_projects",
@@ -58,19 +65,13 @@ def get_user_projects():
         response.raise_for_status()
         return response.json()
 
-    except KeyError:
+    except (KeyError, AttributeError):
         st.warning(
-            "Account configuration or access token missing. "
-            "Try signing out and signing in again."
+            "Account configuration or access token missing."
         )
 
-        except requests.exceptions.HTTPError as error:
+    except requests.exceptions.HTTPError as error:
         response = error.response
-
-        if "/rest/v1/user_projects" in response.url:
-            source = "Supabase project database"
-        else:
-            source = "Motherboard configuration"
 
         st.warning(
             f"{source}: HTTP {response.status_code}"
@@ -82,25 +83,25 @@ def get_user_projects():
                 "Error code: "
                 + str(details.get("code", "Unknown"))
             )
-            st.text(
-                "Reason: "
-                + str(details.get("message", "Unknown"))
-            )
         except (ValueError, AttributeError):
-            st.caption("No additional error details.")
+            st.caption("No additional error code.")
 
     except requests.exceptions.RequestException:
         st.warning(
             "Motherboard database connection unavailable."
         )
 
-    return []
+    return None
 
 
 def display_user_projects():
     st.subheader("My Projects")
 
     projects = get_user_projects()
+
+    if projects is None:
+        st.caption("Projects could not be loaded.")
+        return
 
     if not projects:
         st.caption("No projects available.")
