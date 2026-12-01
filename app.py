@@ -20,6 +20,31 @@ st.set_page_config(
 )
 universal_account.initialize_account_state()
 
+# MOTHERBOARD CENTRAL LOGIN
+
+with st.sidebar:
+    st.header("My Motherboard Account")
+
+    if not st.user.is_logged_in:
+        st.info("Connect to your existing Motherboard account.")
+
+        if st.button("Sign in with Motherboard"):
+            st.login()
+
+    else:
+        st.success("Motherboard account connected")
+
+        st.write(st.user.get("email", "Connected user"))
+
+        if st.button("Sign out of Materia"):
+            st.logout()
+
+    st.link_button(
+        "Open Motherboard",
+        "https://intergalactic-motherboard.onrender.com/"
+    )
+
+
 # WEBSITE APPEARANCE
 
 st.markdown("""
