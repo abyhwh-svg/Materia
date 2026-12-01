@@ -64,11 +64,30 @@ def get_user_projects():
             "Try signing out and signing in again."
         )
 
-    except requests.exceptions.HTTPError as error:
+        except requests.exceptions.HTTPError as error:
+        response = error.response
+
+        if "/rest/v1/user_projects" in response.url:
+            source = "Supabase project database"
+        else:
+            source = "Motherboard configuration"
+
         st.warning(
-            f"Project connection returned HTTP "
-            f"{error.response.status_code}."
+            f"{source}: HTTP {response.status_code}"
         )
+
+        try:
+            details = response.json()
+            st.text(
+                "Error code: "
+                + str(details.get("code", "Unknown"))
+            )
+            st.text(
+                "Reason: "
+                + str(details.get("message", "Unknown"))
+            )
+        except (ValueError, AttributeError):
+            st.caption("No additional error details.")
 
     except requests.exceptions.RequestException:
         st.warning(
