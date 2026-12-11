@@ -16,14 +16,15 @@ import universal_account
 st.set_page_config(
     page_title="Materia",
     page_icon="🌐",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 universal_account.initialize_account_state()
 
 # MOTHERBOARD CENTRAL LOGIN
 
 with st.sidebar:
-    st.header("My Motherboard Account")
+    st.header("Materia workspace")
 
     if not st.user.is_logged_in:
         st.info("Connect to your existing Motherboard account.")
@@ -32,7 +33,8 @@ with st.sidebar:
             st.login()
 
     else:
-        st.success("Motherboard account connected")
+        st.success("Signed in to Materia")
+        st.caption("Independent workspace · Materia projects only")
 
         st.write(st.user.get("email", "Connected user"))
 
@@ -79,7 +81,8 @@ h1, h2, h3 {
     color: #8ed9ef !important;
 }
 [data-testid="stSidebar"] {
-    background: #101e30;
+    background: #21132f;
+    border-right: 1px solid #654581;
 }
 </style>
 """, unsafe_allow_html=True)
