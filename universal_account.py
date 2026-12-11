@@ -24,6 +24,13 @@ def initialize_account_state():
             st.session_state[key] = value
 
 
+def independent_project_query():
+    # Until a verified Motherboard handoff exists, every OIDC login is a
+    # direct site session. URL parameters never grant universal access.
+    return {"select": "platform,project_name,description,status",
+            "platform": "eq.Materia", "order": "created_at.desc", "limit": "100"}
+
+
 def get_user_projects():
     if not st.user.is_logged_in:
         return None
@@ -55,15 +62,15 @@ def get_user_projects():
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/json",
             },
-            params={
-                "select": "*",
-                "order": "created_at.desc",
-            },
+            params=independent_project_query(),
             timeout=30,
         )
 
         response.raise_for_status()
-        return response.json()
+        rows = response.json()
+        if not isinstance(rows, list):
+            return None
+        return [p for p in rows if isinstance(p, dict) and p.get("platform") == PLATFORM_NAME]
 
     except (KeyError, AttributeError):
         st.warning(
@@ -95,7 +102,7 @@ def get_user_projects():
 
 
 def display_user_projects():
-    st.subheader("My Projects")
+    st.subheader("My Materia Projects")
 
     projects = get_user_projects()
 
@@ -107,23 +114,7 @@ def display_user_projects():
         st.caption("No projects available.")
         return
 
-    platforms = sorted({
-        project["platform"]
-        for project in projects
-    })
-
-    selected = st.selectbox(
-        "Filter by website",
-        ["All websites"] + platforms,
-    )
-
     for project in projects:
-        if (
-            selected != "All websites"
-            and project["platform"] != selected
-        ):
-            continue
-
         with st.expander(project["project_name"]):
             st.write("Website:", project["platform"])
             st.write(
