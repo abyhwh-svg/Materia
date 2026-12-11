@@ -12,61 +12,15 @@ import quantum
 import chamber
 import resources
 import usgs_atlas
-import universal_account
 st.set_page_config(
     page_title="Materia",
     page_icon="🌐",
     layout="wide"
 )
-universal_account.initialize_account_state()
-
-# MOTHERBOARD CENTRAL LOGIN
-
+# Public research platform: no sign-in or personal project access required.
 with st.sidebar:
-    st.header("My Motherboard Account")
+    st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
 
-    if not st.user.is_logged_in:
-        st.info("Connect to your existing Motherboard account.")
-
-        if st.button("Sign in with Motherboard"):
-            st.login()
-
-    else:
-        st.success("Motherboard account connected")
-
-        st.write(st.user.get("email", "Connected user"))
-
-        if st.button("Sign out of Materia"):
-            st.logout()
-
-    st.link_button(
-        "Open Motherboard",
-        "https://intergalactic-motherboard.onrender.com/"
-    )
-# REQUIRE MOTHERBOARD AUTHENTICATION
-if not st.user.is_logged_in:
-    st.title("🌐 MATERIA")
-    st.subheader("Motherboard Account Required")
-
-    st.info(
-        "Create or connect your free Motherboard account "
-        "to access the scientific laboratories."
-    )
-
-    if st.button("Connect Motherboard Account"):
-        st.login()
-
-    st.link_button(
-        "Create a Free Account",
-        "https://intergalactic-motherboard.onrender.com/"
-    )
-
-    st.stop()
-# UNIVERSAL PERSONAL PROJECT WORKSPACE
-with st.sidebar:
-    st.divider()
-    universal_account.display_user_projects()
-    st.divider()
 # WEBSITE APPEARANCE
 
 st.markdown("""
