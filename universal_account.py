@@ -134,6 +134,15 @@ def render_material_editor(rows, token, owner):
         return
     selected = st.selectbox("Active research project", list(editable), format_func=lambda key: editable[key]["project_name"])
     row = editable[selected]
+    design = row["project_data"].get("studio_material_requirements")
+    if isinstance(design, dict):
+        st.subheader("Studio design requirements")
+        st.caption("Saved estimate from the design; quantities and prices may have changed since Studio saved it. Review before purchasing.")
+        if design.get("materials"):
+            st.dataframe(design["materials"], hide_index=True, use_container_width=True)
+        if design.get("unassigned_components"):
+            st.warning("Some Studio components still lack material or volume information.")
+        st.link_button("Review design in Studio", "https://studio-hosted-preview.onrender.com/")
     names = sorted({r[0] for r in catalog.rows})
     with st.form("save_material_selection"):
         name = st.selectbox("Material", names)
