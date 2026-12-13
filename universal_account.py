@@ -30,7 +30,7 @@ def projects(project_url, token, owner, *, platform=None):
         raise ValueError("Invalid workspace platform")
     owner = str(uuid.UUID(owner))
     key = public_config(project_url)
-    params = {"select":"id,user_id,platform,project_name,description,status,updated_at,materials,project_data", "user_id":"eq."+owner,"order":"updated_at.desc.nullslast","limit":"100"}
+    params = {"select":"id,user_id,platform,project_name,description,status,updated_at,materials,project_data,estimated_cost,currency", "user_id":"eq."+owner,"order":"updated_at.desc.nullslast","limit":"100"}
     if platform is not None:
         params["platform"] = "eq."+platform
     query = urlencode(params)
@@ -50,10 +50,110 @@ def projects(project_url, token, owner, *, platform=None):
 # Guest browsing never calls authentication or the private project API.
 import os
 import time
+from datetime import datetime, timezone, date
+from decimal import Decimal, ROUND_HALF_UP
 import streamlit as st
+import catalog
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
+
+def write_research_project(token, owner, payload, existing=None):
+    """Write only a new, versioned research workspace or update its own row.
+    Legacy projects remain read-only. Use optimistic revision checking.
+    """
+    owner = str(uuid.UUID(owner))
+    key = public_config(PROJECT_URL)
+    url = PROJECT_URL + "/rest/v1/user_projects"
+    data = dict(payload)
+    if existing is None:
+        data.update({"platform": "Materia", "currency": "USD"})
+        method = "POST"
+    else:
+        if existing.get("user_id") != owner or existing.get("platform") not in RESEARCH_PLATFORMS:
+            raise ValueError("Project ownership mismatch")
+        if not isinstance(existing.get("project_data"), dict) or existing["project_data"].get("research_workspace_version") != 1:
+            raise ValueError("Legacy projects are read-only")
+        if not existing.get("updated_at"):
+            raise ValueError("Missing revision")
+        url += "?" + urlencode({"id": "eq." + str(uuid.UUID(existing["id"])),
+                                 "user_id": "eq." + owner,
+                                 "updated_at": "eq." + existing["updated_at"]})
+        method = "PATCH"
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    req = Request(url, data=json.dumps(data, allow_nan=False).encode(),
+                  headers={"apikey": key, "Authorization": "Bearer " + token,
+                           "Content-Type": "application/json", "Prefer": "return=representation"},
+                  method=method)
+    with build_opener(NoRedirect()).open(req, timeout=25) as response:
+        raw = response.read(8_000_001)
+    if len(raw) > 8_000_000:
+        raise ValueError("Response too large")
+    rows = json.loads(raw)
+    if not isinstance(rows, list) or len(rows) != 1 or rows[0].get("user_id") != owner:
+        raise ValueError("Project update could not be confirmed; refresh before retrying")
+    return rows[0]
+
+
+def material_budget(materials):
+    subtotal = sum((Decimal(str(m["quantity_kg"])) * Decimal(str(m["unit_price_usd_per_kg"]))
+                    for m in materials if m.get("unit_price_usd_per_kg") is not None), Decimal("0"))
+    return {"currency": "USD", "known_material_subtotal": float(subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+            "unpriced_materials": sum(m.get("unit_price_usd_per_kg") is None for m in materials),
+            "complete": False}
+
+
+def render_material_editor(rows, token, owner):
+    st.subheader("Save materials to a research project")
+    with st.form("new_shared_research_project"):
+        name = st.text_input("New project name", max_chars=160)
+        create = st.form_submit_button("Create private project")
+        if create and name.strip():
+            try:
+                write_research_project(token, owner, {"project_name": name.strip(), "materials": [],
+                    "project_data": {"research_workspace_version": 1, "connections": [],
+                                     "budget": material_budget([])}})
+            except (OSError, ValueError, KeyError, TypeError):
+                st.warning("Project creation could not be confirmed. Refresh before retrying.")
+            else:
+                st.rerun()
+    editable = {r["id"]: r for r in rows if isinstance(r.get("project_data"), dict)
+                and r["project_data"].get("research_workspace_version") == 1
+                and r.get("currency") == "USD" and isinstance(r.get("materials"), list)}
+    if not editable:
+        st.caption("Create a new shared project to save material selections. Existing records remain unchanged.")
+        return
+    selected = st.selectbox("Active research project", list(editable), format_func=lambda key: editable[key]["project_name"])
+    row = editable[selected]
+    names = sorted({r[0] for r in catalog.rows})
+    with st.form("save_material_selection"):
+        name = st.selectbox("Material", names)
+        quantity = st.number_input("Required quantity (kg)", min_value=0.001, value=1.0, step=0.1)
+        known = st.checkbox("I have a reference price or supplier quote")
+        price = st.number_input("Unit price (USD/kg)", min_value=0.0, value=0.0)
+        source = st.text_input("Price source / supplier", max_chars=300)
+        price_date = st.date_input("Price as-of date", value=date.today(), max_value=date.today())
+        save = st.form_submit_button("Save material to project")
+    if save:
+        if known and not source.strip():
+            st.warning("Enter the source for the quoted or reference price.")
+            return
+        line = {"material": name, "quantity_kg": quantity, "unit_price_usd_per_kg": price if known else None,
+                "price_source": source.strip() if known else None, "price_as_of": price_date.isoformat() if known else None,
+                "price_kind": "user_entered_reference_or_quote" if known else "unknown"}
+        materials = [m for m in row["materials"] if isinstance(m, dict) and m.get("material") != name] + [line]
+        data = dict(row["project_data"])
+        budget = dict(data.get("budget") or {})
+        budget.update(material_budget(materials))
+        data["budget"] = budget
+        try:
+            write_research_project(token, owner, {"materials": materials, "project_data": data}, existing=row)
+        except (OSError, ValueError, KeyError, TypeError):
+            st.warning("Save not confirmed. Refresh the project before retrying.")
+        else:
+            st.rerun()
+    st.caption("Prices are user-entered estimates or quotes, not a live market feed. Unpriced items and professional costs are excluded from the material subtotal.")
+
 
 def render_optional_account():
     _, account = st.columns([3, 1])
@@ -92,5 +192,6 @@ def render_optional_account():
                 if isinstance(data, dict):
                     st.write("Connections:", data.get("connections") or [])
                     st.write("Budget:", data.get("budget") or "Not entered")
+        render_material_editor(rows, token, owner)
         st.link_button("Open Studio", "https://studio-hosted-preview.onrender.com/")
         st.link_button("Open Inventor", "https://invention-bridge.onrender.com/")
