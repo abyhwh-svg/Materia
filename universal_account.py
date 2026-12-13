@@ -203,7 +203,8 @@ def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
         if os.environ.get("MATERIA_ACCOUNT_ENABLED") != "1":
-            st.caption("Account access is not configured yet. Public research is available.")
+            st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
+            st.caption("Direct Materia sign-in is not enabled yet. Public research is available.")
             return
         if not st.user.is_logged_in:
             if st.button("Have an account? Log in", key="materia_optional_login"):
