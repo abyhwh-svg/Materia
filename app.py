@@ -12,12 +12,15 @@ import quantum
 import chamber
 import resources
 import usgs_atlas
+import universal_account
+import market_price_ui
 st.set_page_config(
     page_title="Materia",
     page_icon="🌐",
     layout="wide"
 )
-# Public research platform: no sign-in or personal project access required.
+# Public research remains available; account access is optional.
+universal_account.render_optional_account()
 with st.sidebar:
     st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
 
@@ -72,6 +75,7 @@ page = st.sidebar.radio(
     [
         "Global Materials Atlas",
         "USGS Resource Intelligence",
+        "Material Market Pricing",
         "Materials Library",
         "Fields and Forces",
         "Oscillation Laboratory",
@@ -84,7 +88,9 @@ page = st.sidebar.radio(
 
 # GLOBAL MATERIALS ATLAS
 
-if page == "USGS Resource Intelligence":
+if page == "Material Market Pricing":
+    market_price_ui.show()
+elif page == "USGS Resource Intelligence":
     usgs_atlas.show()
 
 elif page == "Global Materials Atlas":
