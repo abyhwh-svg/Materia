@@ -143,6 +143,17 @@ def render_material_editor(rows, token, owner):
         if design.get("unassigned_components"):
             st.warning("Some Studio components still lack material or volume information.")
         st.link_button("Review design in Studio", "https://studio-hosted-preview.onrender.com/")
+    assessment = row["project_data"].get("studio_physics_assessment")
+    if isinstance(assessment, dict) and assessment.get("schema") == "studio.physics_screen.v1":
+        with st.expander("Saved Studio scientific assessment"):
+            st.caption("Educational independent calculations for the saved design. Inputs and material properties require verification.")
+            st.write("Known mass (kg):", assessment.get("known_mass_kg"))
+            st.write("Known weight (N):", assessment.get("known_weight_n"))
+            if not assessment.get("mass_complete"): st.warning("Incomplete mass estimate.")
+            st.write("Operating conditions:", assessment.get("inputs"))
+            for component in assessment.get("components", []):
+                st.write(component)
+            for note in assessment.get("limitations", []): st.caption(note)
     names = sorted({r[0] for r in catalog.rows})
     name = st.selectbox("Material", names, key="project_material_name")
     pricing = st.radio("Pricing method", ["No price yet", "Manual reference / supplier quote", "Latest published market benchmark"], key="material_price_method")
