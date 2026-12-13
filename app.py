@@ -13,6 +13,7 @@ import chamber
 import resources
 import usgs_atlas
 import universal_account
+import market_price_ui
 st.set_page_config(
     page_title="Materia",
     page_icon="🌐",
@@ -74,6 +75,7 @@ page = st.sidebar.radio(
     [
         "Global Materials Atlas",
         "USGS Resource Intelligence",
+        "Material Market Pricing",
         "Materials Library",
         "Fields and Forces",
         "Oscillation Laboratory",
@@ -86,7 +88,9 @@ page = st.sidebar.radio(
 
 # GLOBAL MATERIALS ATLAS
 
-if page == "USGS Resource Intelligence":
+if page == "Material Market Pricing":
+    market_price_ui.show()
+elif page == "USGS Resource Intelligence":
     usgs_atlas.show()
 
 elif page == "Global Materials Atlas":
