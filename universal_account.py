@@ -144,14 +144,26 @@ def render_material_editor(rows, token, owner):
             st.warning("Some Studio components still lack material or volume information.")
         st.link_button("Review design in Studio", "https://studio-hosted-preview.onrender.com/")
     names = sorted({r[0] for r in catalog.rows})
+    name = st.selectbox("Material", names, key="project_material_name")
+    pricing = st.radio("Pricing method", ["No price yet", "Manual reference / supplier quote", "Latest published market benchmark"], key="material_price_method")
+    benchmark = None
+    if pricing == "Latest published market benchmark":
+        from market_price_ui import benchmarks
+        records, error = benchmarks()
+        benchmark = records.get(name)
+        if error or not benchmark:
+            st.warning("No matching published benchmark available. Choose manual pricing or leave the price unknown.")
+        else:
+            st.write(f"Monthly benchmark: USD {benchmark['unit_price_usd_per_kg']:,.4f}/kg • {benchmark['price_as_of'][:7]}")
+            if benchmark["stale"]: st.warning("Older published observation; confirm current supplier pricing.")
+            st.caption(benchmark["price_source"])
     with st.form("save_material_selection"):
-        name = st.selectbox("Material", names)
         quantity = st.number_input("Required quantity (kg)", min_value=0.001, value=1.0, step=0.1)
-        known = st.checkbox("I have a reference price or supplier quote")
-        price = st.number_input("Unit price (USD/kg)", min_value=0.0, value=0.0)
-        source = st.text_input("Price source / supplier", max_chars=300)
-        price_date = st.date_input("Price as-of date", value=date.today(), max_value=date.today())
-        save = st.form_submit_button("Save material to project")
+        known = pricing == "Manual reference / supplier quote"
+        price = st.number_input("Unit price (USD/kg)", min_value=0.0, value=0.0, disabled=not known)
+        source = st.text_input("Price source / supplier", max_chars=300, disabled=not known)
+        price_date = st.date_input("Price as-of date", value=date.today(), max_value=date.today(), disabled=not known)
+        save = st.form_submit_button("Save material to project", disabled=pricing == "Latest published market benchmark" and benchmark is None)
     if save:
         if known and not source.strip():
             st.warning("Enter the source for the quoted or reference price.")
@@ -159,6 +171,9 @@ def render_material_editor(rows, token, owner):
         line = {"material": name, "quantity_kg": quantity, "unit_price_usd_per_kg": price if known else None,
                 "price_source": source.strip() if known else None, "price_as_of": price_date.isoformat() if known else None,
                 "price_kind": "user_entered_reference_or_quote" if known else "unknown"}
+        if pricing == "Latest published market benchmark":
+            if not benchmark: return
+            line.update(benchmark)
         materials = [m for m in row["materials"] if isinstance(m, dict) and m.get("material") != name] + [line]
         data = dict(row["project_data"])
         budget = dict(data.get("budget") or {})
@@ -170,7 +185,7 @@ def render_material_editor(rows, token, owner):
             st.warning("Save not confirmed. Refresh the project before retrying.")
         else:
             st.rerun()
-    st.caption("Prices are user-entered estimates or quotes, not a live market feed. Unpriced items and professional costs are excluded from the material subtotal.")
+    st.caption("Saved prices are dated snapshots; refresh and save explicitly to update a project. Published market benchmarks are not supplier quotes. Unpriced items are excluded from the subtotal.")
 
 
 def render_optional_account():
