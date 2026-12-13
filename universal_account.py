@@ -95,12 +95,21 @@ def write_research_project(token, owner, payload, existing=None):
     return rows[0]
 
 
-def material_budget(materials):
-    subtotal = sum((Decimal(str(m["quantity_kg"])) * Decimal(str(m["unit_price_usd_per_kg"]))
-                    for m in materials if m.get("unit_price_usd_per_kg") is not None), Decimal("0"))
-    return {"currency": "USD", "known_material_subtotal": float(subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
-            "unpriced_materials": sum(m.get("unit_price_usd_per_kg") is None for m in materials),
-            "complete": False}
+def material_budget(materials, connections=()):
+    def valid(value):
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1e9
+    def money(value):
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    subtotal = sum((money(Decimal(str(m["quantity_kg"])) * Decimal(str(m["unit_price_usd_per_kg"])))
+                    for m in materials if valid(m.get("quantity_kg")) and valid(m.get("unit_price_usd_per_kg"))), Decimal("0"))
+    services = [c for c in connections if isinstance(c, dict) and c.get("include_in_budget") is True
+                and c.get("currency") == "USD" and valid(c.get("quoted_cost"))]
+    service_total = sum((money(Decimal(str(c["quoted_cost"]))) for c in services), Decimal("0"))
+    return {"currency": "USD", "known_material_subtotal": float(subtotal),
+            "unpriced_materials": sum(not (valid(m.get("quantity_kg")) and valid(m.get("unit_price_usd_per_kg"))) for m in materials),
+            "selected_service_subtotal": float(service_total),
+            "excluded_or_unpriced_connections": len(connections) - len(services),
+            "known_project_subtotal": float(subtotal + service_total), "complete": False}
 
 
 def render_material_editor(rows, token, owner):
@@ -144,7 +153,7 @@ def render_material_editor(rows, token, owner):
         materials = [m for m in row["materials"] if isinstance(m, dict) and m.get("material") != name] + [line]
         data = dict(row["project_data"])
         budget = dict(data.get("budget") or {})
-        budget.update(material_budget(materials))
+        budget.update(material_budget(materials, data.get("connections") or []))
         data["budget"] = budget
         try:
             write_research_project(token, owner, {"materials": materials, "project_data": data}, existing=row)
