@@ -7,3 +7,5 @@ fastapi
 uvicorn
 periodictable
 pytest
+
+openpyxl==3.1.5
