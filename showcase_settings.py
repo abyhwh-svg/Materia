@@ -23,12 +23,17 @@ def render_showcase(row,project_url,token,owner,public_config,NoRedirect):
             credit=st.checkbox("Display creator credit",value=existing.get("credit") is True)
             display=st.text_input("Public creator name or nickname",value=str(existing.get("display_name") or "")[:60],max_chars=60)
             st.caption("Public viewing can affect confidentiality or patent rights. Credit does not prevent copying; public copies may persist after removal. Share only what you are comfortable disclosing.")
+            share_metrics=st.checkbox("Share selected information on the outer ring",value=existing.get("share_metrics") is True)
+            previous=existing.get("metrics") if isinstance(existing.get("metrics"),dict) else {}
+            metrics={}
+            for field,label in [["cost","Cost estimate"],["crew","Crew / capacity"],["mass","Mass"],["power","Power / energy source"],["duration","Duration"],["shield","Shielding"]]:
+                metrics[field]=st.text_input("Public "+label,value=str(previous.get(field) or "")[:24],max_chars=24,help="Optional, unverified concept estimate. Leave blank to keep private.")
             save=st.form_submit_button("Save showcase settings")
         if not save:return
         if enabled and (not title.strip() or (credit and not display.strip())):
             st.error("Enter a public title and, if credit is selected, a display name.");return
         if not row.get("updated_at"):st.warning("Refresh the project before saving.");return
-        payload={"enabled":enabled,"title":title.strip(),"outline":outline,"credit":credit,"display_name":display.strip() if credit else ""}
+        payload={"enabled":enabled,"title":title.strip(),"outline":outline,"credit":credit,"display_name":display.strip() if credit else "","share_metrics":share_metrics,"metrics":{k:v.strip() for k,v in metrics.items() if v.strip()}}
         try:
             params=urlencode({"id":"eq."+pid,"user_id":"eq."+owner,"updated_at":"eq."+row["updated_at"],"select":"id,user_id"})
             raw=json.dumps({"project_data":{**data,"community_showcase":payload},"updated_at":datetime.now(timezone.utc).isoformat()},allow_nan=False).encode()
