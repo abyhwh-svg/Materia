@@ -35,3 +35,17 @@ class PublicResearchTests(unittest.TestCase):
         self.assertTrue(env["account_enabled"]())
         env["st"].secrets={"MATERIA_ACCOUNT_ENABLED":"0"}
         self.assertFalse(env["account_enabled"]())
+
+    def test_diagnostic_never_logs_secrets(self):
+        import logging
+        from types import SimpleNamespace
+        root=Path(__file__).resolve().parents[1]
+        tree=ast.parse((root/"universal_account.py").read_text())
+        fns=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ("account_enabled","log_account_setup")]
+        env={"__name__":"materia_test","logging":logging,"st":SimpleNamespace(secrets={"MATERIA_ACCOUNT_ENABLED":"0","auth":{"client_secret":"DO_NOT_LOG"}}),"os":SimpleNamespace(environ={})}
+        exec(compile(ast.Module(body=fns,type_ignores=[]),"<diagnostic>","exec"),env)
+        with self.assertLogs("materia_test",level="WARNING") as captured:
+            env["log_account_setup"]()
+        output=" ".join(captured.output)
+        self.assertIn("activation=not enabled; auth fields=incomplete",output)
+        self.assertNotIn("DO_NOT_LOG",output)
