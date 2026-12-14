@@ -270,6 +270,8 @@ def render_optional_account():
         for item in rows:
             with st.expander(str(item.get("project_name") or "Untitled") + " · " + str(item.get("platform") or "")):
                 render_project_summary(item)
+                from showcase_settings import render_showcase
+                render_showcase(item,PROJECT_URL,token,owner,public_config,NoRedirect)
         render_material_editor(rows, token, owner)
         st.link_button("Open Studio", "https://studio-hosted-preview.onrender.com/")
         st.link_button("Open Inventor", "https://invention-bridge.onrender.com/")
