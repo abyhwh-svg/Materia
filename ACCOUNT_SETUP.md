@@ -17,6 +17,6 @@ expose_tokens = ["access"]
 client_kwargs = { code_challenge_method = "S256", token_endpoint_auth_method = "client_secret_basic", scope = "openid profile email", prompt = "consent" }
 ```
 
-Enable only after the correct credentials and callback are present. If the account configuration fails, set MATERIA_ACCOUNT_ENABLED to "0" to preserve public access. Do not reuse Studio's client secret or cookie secret. The Motherboard source query parameter is not authentication and does not grant access to projects.
+The optional login requires a complete configuration with the pinned callback and provider URL. If the separate activation flag is absent, a complete configuration can activate login; an explicit flag of "0" always disables it. Credential validity is still verified by the provider during sign-in. If the account configuration fails, set MATERIA_ACCOUNT_ENABLED to "0" to preserve public access. Do not reuse Studio's client secret or cookie secret. The Motherboard source query parameter is not authentication and does not grant access to projects.
 
 Acceptance: guest sees public content; existing user signs in through the Motherboard consent flow; a second account cannot see the first account's projects; project changes are visible in the other laboratories after refresh; sign-out removes private data from view. Test market workbook download independently. No live session verification has been completed here.
