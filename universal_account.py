@@ -199,10 +199,19 @@ def render_material_editor(rows, token, owner):
     st.caption("Saved prices are dated snapshots; refresh and save explicitly to update a project. Published market benchmarks are not supplier quotes. Unpriced items are excluded from the subtotal.")
 
 
+def account_enabled():
+    # Community Cloud secrets may be loaded lazily. Read the configured
+    # root-level flag directly instead of relying only on process environment.
+    try:
+        value = st.secrets.get("MATERIA_ACCOUNT_ENABLED", os.environ.get("MATERIA_ACCOUNT_ENABLED", "0"))
+    except (FileNotFoundError, KeyError):
+        value = os.environ.get("MATERIA_ACCOUNT_ENABLED", "0")
+    return value == "1" or (type(value) is int and value == 1)
+
 def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
-        if os.environ.get("MATERIA_ACCOUNT_ENABLED") != "1":
+        if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
             st.caption("Direct Materia sign-in is not enabled yet. Public research is available.")
             return
