@@ -23,16 +23,16 @@ st.set_page_config(
 # Public research remains available; account access is optional.
 # Streamlit reruns app.py in a persistent process. Refresh an outdated
 # imported account module once, rather than reusing its old functions.
-if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) != "A6":
+if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) != "A7":
     importlib.invalidate_caches()
     universal_account = importlib.reload(universal_account)
-if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) == "A6":
+if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) == "A7":
     universal_account.render_optional_account()
 else:
     st.warning("Account module update not loaded. Public research remains available.")
 with st.sidebar:
     st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
-    st.caption("Materia build A6 · Account module " + str(getattr(universal_account, "ACCOUNT_MODULE_BUILD", "older revision")) )
+    st.caption("Materia build A7 · Account module " + str(getattr(universal_account, "ACCOUNT_MODULE_BUILD", "older revision")) )
 
 # WEBSITE APPEARANCE
 
