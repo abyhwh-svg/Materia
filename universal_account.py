@@ -4,6 +4,7 @@ import re
 import uuid
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -58,7 +59,7 @@ import catalog
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
-ACCOUNT_MODULE_BUILD = "A6"
+ACCOUNT_MODULE_BUILD = "A7"
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -69,7 +70,7 @@ def write_research_project(token, owner, payload, existing=None):
     url = PROJECT_URL + "/rest/v1/user_projects"
     data = dict(payload)
     if existing is None:
-        data.update({"platform": "Materia", "currency": "USD"})
+        data.update({"user_id": owner, "platform": "Materia", "currency": "USD"})
         method = "POST"
     else:
         if existing.get("user_id") != owner or existing.get("platform") not in RESEARCH_PLATFORMS:
@@ -124,8 +125,10 @@ def render_material_editor(rows, token, owner):
                 write_research_project(token, owner, {"project_name": name.strip(), "materials": [],
                     "project_data": {"research_workspace_version": 1, "connections": [],
                                      "budget": material_budget([])}})
+            except HTTPError as exc:
+                st.warning(f"Project creation was rejected (HTTP {exc.code}). Check your session before retrying.")
             except (OSError, ValueError, KeyError, TypeError):
-                st.warning("Project creation could not be confirmed. Refresh before retrying.")
+                st.warning("Project creation could not be confirmed. Check your projects before retrying.")
             else:
                 st.rerun()
     editable = {r["id"]: r for r in rows if isinstance(r.get("project_data"), dict)
@@ -223,7 +226,7 @@ def account_enabled():
 
 def log_account_setup():
     flag_state, auth_state = account_setup_status()
-    logging.getLogger(__name__).warning("Materia account A6: activation=%s; auth fields=%s", flag_state, auth_state)
+    logging.getLogger(__name__).warning("Materia account A7: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
@@ -231,7 +234,7 @@ def render_optional_account():
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A6: activation {flag_state}; auth fields {auth_state})")
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A7: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:
@@ -246,14 +249,28 @@ def render_optional_account():
             return
     try:
         owner = str(uuid.UUID(str(st.user.get("sub", ""))))
-        if float(st.user.get("exp", 0)) <= time.time():
+        identity_exp = float(st.user.get("exp", 0))
+        if not identity_exp > time.time():
             raise ValueError("Expired identity")
         token = st.user.tokens["access"]
         if not isinstance(token, str) or not token:
             raise ValueError("Missing access token")
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
+        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A7: session)")
+        if st.sidebar.button("Reconnect account", key="materia_reconnect_session"):
+            st.login()
+        return
+    try:
         rows = [row for row in projects(PROJECT_URL, token, owner) if row.get("platform") in RESEARCH_PLATFORMS]
+    except HTTPError as exc:
+        st.sidebar.warning(f"Private project access could not be verified (A7: HTTP {exc.code}). Public research remains available.")
+        if exc.code == 401 and st.sidebar.button("Reconnect account", key="materia_reconnect_api"):
+            st.login()
+        return
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Private projects could not be verified. Public research remains available.")
+        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A7: connection)")
+        if st.sidebar.button("Retry project connection", key="materia_retry_projects"):
+            st.rerun()
         return
     with st.sidebar:
         st.header("My research projects")
