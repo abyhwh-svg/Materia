@@ -1,6 +1,7 @@
 """Readable, allowlisted summaries of private research records."""
 import math
 import uuid
+import json
 from urllib.parse import urlsplit
 import streamlit as st
 
@@ -114,7 +115,7 @@ def render_quotes(value):
         if c.get("quoted_cost") is not None:
             line("Included in budget","Yes" if c.get("include_in_budget") is True else "No")
 
-def render_project_summary(row):
+def render_project_summary(row, scope='sidebar'):
     row=mapping(row)
     d=mapping(row.get("project_data"))
     materials=row.get("materials")
@@ -135,6 +136,7 @@ def render_project_summary(row):
         if scene.get("schema")=="studio.procedural_scene.v1":
             st.text(label(scene.get("name"),"Saved Studio design"))
             st.caption(str(len(records(scene.get("parts"))))+" components · Editable design")
+            st.download_button("Download editable design",json.dumps(scene,indent=2,allow_nan=False),file_name="studio_scene.json",mime="application/json",key="studio_scene_"+scope+"_"+str(row.get("id")))
         else:
             st.caption("No editable Studio design saved yet.")
         try:
