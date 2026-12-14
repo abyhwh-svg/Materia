@@ -56,10 +56,11 @@ from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
 import streamlit as st
 import catalog
+from project_summary import render_project_summary, render_assessment, render_requirements
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
-ACCOUNT_MODULE_BUILD = "A7"
+ACCOUNT_MODULE_BUILD = "A8"
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -141,24 +142,13 @@ def render_material_editor(rows, token, owner):
     row = editable[selected]
     design = row["project_data"].get("studio_material_requirements")
     if isinstance(design, dict):
-        st.subheader("Studio design requirements")
-        st.caption("Saved estimate from the design; quantities and prices may have changed since Studio saved it. Review before purchasing.")
-        if design.get("materials"):
-            st.dataframe(design["materials"], hide_index=True, use_container_width=True)
-        if design.get("unassigned_components"):
-            st.warning("Some Studio components still lack material or volume information.")
+        st.caption("Saved design estimate; review before purchasing.")
+        render_requirements(design)
         st.link_button("Review design in Studio", "https://studio-hosted-preview.onrender.com/")
     assessment = row["project_data"].get("studio_physics_assessment")
     if isinstance(assessment, dict) and assessment.get("schema") == "studio.physics_screen.v1":
         with st.expander("Saved Studio scientific assessment"):
-            st.caption("Educational independent calculations for the saved design. Inputs and material properties require verification.")
-            st.write("Known mass (kg):", assessment.get("known_mass_kg"))
-            st.write("Known weight (N):", assessment.get("known_weight_n"))
-            if not assessment.get("mass_complete"): st.warning("Incomplete mass estimate.")
-            st.write("Operating conditions:", assessment.get("inputs"))
-            for component in assessment.get("components", []):
-                st.write(component)
-            for note in assessment.get("limitations", []): st.caption(note)
+            render_assessment(assessment)
     names = sorted({r[0] for r in catalog.rows})
     name = st.selectbox("Material", names, key="project_material_name")
     pricing = st.radio("Pricing method", ["No price yet", "Manual reference / supplier quote", "Latest published market benchmark"], key="material_price_method")
@@ -226,7 +216,7 @@ def account_enabled():
 
 def log_account_setup():
     flag_state, auth_state = account_setup_status()
-    logging.getLogger(__name__).warning("Materia account A7: activation=%s; auth fields=%s", flag_state, auth_state)
+    logging.getLogger(__name__).warning("Materia account A8: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
@@ -234,7 +224,7 @@ def render_optional_account():
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A7: activation {flag_state}; auth fields {auth_state})")
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A8: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:
@@ -256,19 +246,19 @@ def render_optional_account():
         if not isinstance(token, str) or not token:
             raise ValueError("Missing access token")
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A7: session)")
+        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A8: session)")
         if st.sidebar.button("Reconnect account", key="materia_reconnect_session"):
             st.login()
         return
     try:
         rows = [row for row in projects(PROJECT_URL, token, owner) if row.get("platform") in RESEARCH_PLATFORMS]
     except HTTPError as exc:
-        st.sidebar.warning(f"Private project access could not be verified (A7: HTTP {exc.code}). Public research remains available.")
+        st.sidebar.warning(f"Private project access could not be verified (A8: HTTP {exc.code}). Public research remains available.")
         if exc.code == 401 and st.sidebar.button("Reconnect account", key="materia_reconnect_api"):
             st.login()
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A7: connection)")
+        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A8: connection)")
         if st.sidebar.button("Retry project connection", key="materia_retry_projects"):
             st.rerun()
         return
@@ -279,12 +269,7 @@ def render_optional_account():
             st.caption("No saved research projects.")
         for item in rows:
             with st.expander(str(item.get("project_name") or "Untitled") + " · " + str(item.get("platform") or "")):
-                st.write("Status:", str(item.get("status") or "Draft"))
-                st.write("Materials:", item.get("materials") or [])
-                data = item.get("project_data")
-                if isinstance(data, dict):
-                    st.write("Connections:", data.get("connections") or [])
-                    st.write("Budget:", data.get("budget") or "Not entered")
+                render_project_summary(item)
         render_material_editor(rows, token, owner)
         st.link_button("Open Studio", "https://studio-hosted-preview.onrender.com/")
         st.link_button("Open Inventor", "https://invention-bridge.onrender.com/")
