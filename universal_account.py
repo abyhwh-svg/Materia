@@ -56,11 +56,11 @@ from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
 import streamlit as st
 import catalog
-from project_summary import render_project_summary, render_assessment, render_requirements
+from project_sections import render_project_summary, render_assessment, render_requirements
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
-ACCOUNT_MODULE_BUILD = "A8"
+ACCOUNT_MODULE_BUILD = "A9"
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -216,7 +216,7 @@ def account_enabled():
 
 def log_account_setup():
     flag_state, auth_state = account_setup_status()
-    logging.getLogger(__name__).warning("Materia account A8: activation=%s; auth fields=%s", flag_state, auth_state)
+    logging.getLogger(__name__).warning("Materia account A9: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
@@ -224,7 +224,7 @@ def render_optional_account():
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A8: activation {flag_state}; auth fields {auth_state})")
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A9: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:
@@ -246,19 +246,19 @@ def render_optional_account():
         if not isinstance(token, str) or not token:
             raise ValueError("Missing access token")
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A8: session)")
+        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A9: session)")
         if st.sidebar.button("Reconnect account", key="materia_reconnect_session"):
             st.login()
         return
     try:
         rows = [row for row in projects(PROJECT_URL, token, owner) if row.get("platform") in RESEARCH_PLATFORMS]
     except HTTPError as exc:
-        st.sidebar.warning(f"Private project access could not be verified (A8: HTTP {exc.code}). Public research remains available.")
+        st.sidebar.warning(f"Private project access could not be verified (A9: HTTP {exc.code}). Public research remains available.")
         if exc.code == 401 and st.sidebar.button("Reconnect account", key="materia_reconnect_api"):
             st.login()
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A8: connection)")
+        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A9: connection)")
         if st.sidebar.button("Retry project connection", key="materia_retry_projects"):
             st.rerun()
         return
