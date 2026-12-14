@@ -58,6 +58,7 @@ import catalog
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
+ACCOUNT_MODULE_BUILD = "A6"
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -222,7 +223,7 @@ def account_enabled():
 
 def log_account_setup():
     flag_state, auth_state = account_setup_status()
-    logging.getLogger(__name__).warning("Materia account A5: activation=%s; auth fields=%s", flag_state, auth_state)
+    logging.getLogger(__name__).warning("Materia account A6: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
@@ -230,7 +231,7 @@ def render_optional_account():
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A5: activation {flag_state}; auth fields {auth_state})")
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A6: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:

@@ -60,3 +60,18 @@ class PublicResearchTests(unittest.TestCase):
         output=" ".join(captured.output)
         self.assertIn("activation=not enabled; auth fields=incomplete",output)
         self.assertNotIn("DO_NOT_LOG",output)
+
+    def test_entrypoint_refreshes_outdated_account_module(self):
+        from types import SimpleNamespace
+        root=Path(__file__).resolve().parents[1]
+        tree=ast.parse((root/"app.py").read_text())
+        checks=[n for n in tree.body if isinstance(n,ast.If) and "ACCOUNT_MODULE_BUILD" in ast.unparse(n.test)]
+        calls=[]
+        current=SimpleNamespace(ACCOUNT_MODULE_BUILD="A6",render_optional_account=lambda:calls.append("render"))
+        env={"universal_account":SimpleNamespace(ACCOUNT_MODULE_BUILD="A3"),"importlib":SimpleNamespace(invalidate_caches=lambda:calls.append("invalidate"),reload=lambda module:current),"st":SimpleNamespace(warning=lambda msg:calls.append("warning"))}
+        code=compile(ast.Module(body=checks,type_ignores=[]),"<entrypoint>","exec")
+        exec(code,env)
+        self.assertEqual(calls,["invalidate","render"])
+        calls.clear()
+        exec(code,env)
+        self.assertEqual(calls,["render"])
