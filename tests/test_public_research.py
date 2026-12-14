@@ -25,15 +25,26 @@ class PublicResearchTests(unittest.TestCase):
         from types import SimpleNamespace
         root=Path(__file__).resolve().parents[1]
         tree=ast.parse((root/"universal_account.py").read_text())
-        fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="account_enabled")
-        env={"st":SimpleNamespace(secrets={"MATERIA_ACCOUNT_ENABLED":"1"}),"os":SimpleNamespace(environ={})}
-        exec(compile(ast.Module(body=[fn],type_ignores=[]),"<activation>","exec"),env)
+        fns=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ("account_enabled","account_setup_status")]
+        url="https://jrlxluvsmljcpvxuhgfd.supabase.co"
+        auth={"redirect_uri":"https://materia-global.streamlit.app/oauth2callback","cookie_secret":"dummy-cookie","client_id":"dummy-id","client_secret":"dummy-secret","server_metadata_url":url+"/auth/v1/.well-known/openid-configuration"}
+        env={"PROJECT_URL":url,"st":SimpleNamespace(secrets={"MATERIA_ACCOUNT_ENABLED":"1","auth":auth}),"os":SimpleNamespace(environ={})}
+        exec(compile(ast.Module(body=fns,type_ignores=[]),"<activation>","exec"),env)
         self.assertTrue(env["account_enabled"]())
+        env["st"].secrets={"auth":auth}
+        self.assertTrue(env["account_enabled"]())
+        env["st"].secrets["MATERIA_ACCOUNT_ENABLED"]="0"
+        self.assertFalse(env["account_enabled"]())
+        env["st"].secrets={"MATERIA_ACCOUNT_ENABLED":"1"}
+        self.assertFalse(env["account_enabled"]())
         env["st"].secrets={}
         self.assertFalse(env["account_enabled"]())
-        env["os"].environ["MATERIA_ACCOUNT_ENABLED"]="1"
-        self.assertTrue(env["account_enabled"]())
-        env["st"].secrets={"MATERIA_ACCOUNT_ENABLED":"0"}
+        env["st"].secrets={"auth":dict(auth,server_metadata_url="https://other.example")}
+        self.assertFalse(env["account_enabled"]())
+        env["st"].secrets={"auth":dict(auth,client_secret="REPLACE_WITH_SECRET")}
+        self.assertFalse(env["account_enabled"]())
+        env["st"].secrets={"auth":auth}
+        env["os"].environ["MATERIA_ACCOUNT_ENABLED"]="0"
         self.assertFalse(env["account_enabled"]())
 
     def test_diagnostic_never_logs_secrets(self):
@@ -41,8 +52,8 @@ class PublicResearchTests(unittest.TestCase):
         from types import SimpleNamespace
         root=Path(__file__).resolve().parents[1]
         tree=ast.parse((root/"universal_account.py").read_text())
-        fns=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ("account_enabled","log_account_setup")]
-        env={"__name__":"materia_test","logging":logging,"st":SimpleNamespace(secrets={"MATERIA_ACCOUNT_ENABLED":"0","auth":{"client_secret":"DO_NOT_LOG"}}),"os":SimpleNamespace(environ={})}
+        fns=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ("account_enabled","account_setup_status","log_account_setup")]
+        env={"PROJECT_URL":"https://jrlxluvsmljcpvxuhgfd.supabase.co","__name__":"materia_test","logging":logging,"st":SimpleNamespace(secrets={"MATERIA_ACCOUNT_ENABLED":"0","auth":{"client_secret":"DO_NOT_LOG"}}),"os":SimpleNamespace(environ={})}
         exec(compile(ast.Module(body=fns,type_ignores=[]),"<diagnostic>","exec"),env)
         with self.assertLogs("materia_test",level="WARNING") as captured:
             env["log_account_setup"]()

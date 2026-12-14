@@ -23,7 +23,7 @@ st.set_page_config(
 universal_account.render_optional_account()
 with st.sidebar:
     st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
-    st.caption("Materia build A4 · Account connectivity check")
+    st.caption("Materia build A5 · Account connectivity check")
 
 # WEBSITE APPEARANCE
 

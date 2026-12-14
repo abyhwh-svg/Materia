@@ -200,44 +200,45 @@ def render_material_editor(rows, token, owner):
     st.caption("Saved prices are dated snapshots; refresh and save explicitly to update a project. Published market benchmarks are not supplier quotes. Unpriced items are excluded from the subtotal.")
 
 
-def account_enabled():
-    # Community Cloud secrets may be loaded lazily. Read the configured
-    # root-level flag directly instead of relying only on process environment.
+def account_setup_status():
+    """Return safe status labels only. Never expose credential values."""
     try:
-        value = st.secrets.get("MATERIA_ACCOUNT_ENABLED", os.environ.get("MATERIA_ACCOUNT_ENABLED", "0"))
-    except (FileNotFoundError, KeyError):
-        value = os.environ.get("MATERIA_ACCOUNT_ENABLED", "0")
-    return (isinstance(value, str) and value.strip() == "1") or (type(value) is int and value == 1)
-
-def log_account_setup():
-    # Diagnostic categories only: never log values, tokens, or exception text.
-    try:
-        flag = st.secrets.get("MATERIA_ACCOUNT_ENABLED")
-        if flag is None:
-            flag_state = "missing"
-        elif account_enabled():
-            flag_state = "enabled"
-        else:
-            flag_state = "not enabled"
+        flag = st.secrets.get("MATERIA_ACCOUNT_ENABLED", os.environ.get("MATERIA_ACCOUNT_ENABLED"))
         auth = st.secrets.get("auth", {})
         required = ("redirect_uri", "cookie_secret", "client_id", "client_secret", "server_metadata_url")
-        auth_state = "present" if all(isinstance(auth.get(k), str) and bool(auth.get(k).strip()) for k in required) else "incomplete"
+        complete = all(isinstance(auth.get(k), str) and bool(auth.get(k).strip()) and not auth.get(k).startswith(("REPLACE_WITH_", "YOUR_")) for k in required)
+        complete = complete and auth.get("redirect_uri") == "https://materia-global.streamlit.app/oauth2callback" and auth.get("server_metadata_url") == PROJECT_URL + "/auth/v1/.well-known/openid-configuration"
+        enabled = (isinstance(flag, str) and flag.strip() == "1") or (type(flag) is int and flag == 1)
+        flag_state = "missing" if flag is None else ("enabled" if enabled else "not enabled")
+        return flag_state, "present" if complete else "incomplete"
     except Exception:
-        flag_state = "unreadable"
-        auth_state = "unreadable"
-    logging.getLogger(__name__).warning("Materia account A3: activation=%s; auth fields=%s", flag_state, auth_state)
+        return "unreadable", "unreadable"
+
+def account_enabled():
+    flag, auth = account_setup_status()
+    # Explicit disable or malformed configuration must never activate login.
+    # Complete, pinned OIDC configuration also supports the missing-flag case.
+    return auth == "present" and flag in ("enabled", "missing")
+
+def log_account_setup():
+    flag_state, auth_state = account_setup_status()
+    logging.getLogger(__name__).warning("Materia account A5: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
-            st.caption("Direct Materia sign-in is not enabled yet. Public research is available. (Account setup A3)")
+            flag_state, auth_state = account_setup_status()
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A5: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:
             if st.button("Have an account? Log in", key="materia_optional_login"):
-                st.login()
+                try:
+                    st.login()
+                except Exception:
+                    st.error("Sign-in could not start. Public research remains available.")
             return
         if st.button("Sign out", key="materia_logout"):
             st.logout()
