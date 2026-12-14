@@ -131,20 +131,28 @@ def render_project_summary(row, scope='sidebar'):
         render_quotes(contacts)
     with st.expander("Budget estimate", expanded=False):
         render_budget(d.get("budget"), heading=False)
-    with st.expander("Studio", expanded=False):
+    assets=records(d.get("studio_assets"))
+    with st.expander("Studio"+(f" ({len(assets)} files)" if assets else ""), expanded=False):
+        if assets:
+            st.markdown("**Original project files**")
+            for asset in assets:
+                st.text(label(asset.get("name"),"Saved file"))
+            st.caption("Original files are preserved privately. Blender files open in Blender; movies can be downloaded.")
         scene=mapping(d.get("studio_scene"))
         if scene.get("schema")=="studio.procedural_scene.v1":
             st.text(label(scene.get("name"),"Saved Studio design"))
             st.caption(str(len(records(scene.get("parts"))))+" components · Editable design")
             st.download_button("Download editable design",json.dumps(scene,indent=2,allow_nan=False),file_name="studio_scene.json",mime="application/json",key="studio_scene_"+scope+"_"+str(row.get("id")))
         else:
-            st.caption("No editable Studio design saved yet.")
+            st.caption("No browser-editable design saved yet." if assets else "No Studio design or original files saved yet.")
         try:
             project_id=str(uuid.UUID(str(row.get("id"))))
         except (ValueError,TypeError,AttributeError):
             project_id=None
         if project_id:
             st.link_button("Open project in Studio","https://studio-hosted-preview.onrender.com/?project="+project_id)
+            if assets:
+                st.link_button("Open original files in Studio","https://studio-hosted-preview.onrender.com/?project="+project_id+"&files=1")
         st.caption("Open Studio to edit or download saved designs.")
 
     if mapping(d.get("studio_material_requirements")):
