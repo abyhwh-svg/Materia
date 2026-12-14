@@ -67,7 +67,7 @@ class PublicResearchTests(unittest.TestCase):
         tree=ast.parse((root/"app.py").read_text())
         checks=[n for n in tree.body if isinstance(n,ast.If) and "ACCOUNT_MODULE_BUILD" in ast.unparse(n.test)]
         calls=[]
-        current=SimpleNamespace(ACCOUNT_MODULE_BUILD="A6",render_optional_account=lambda:calls.append("render"))
+        current=SimpleNamespace(ACCOUNT_MODULE_BUILD="A7",render_optional_account=lambda:calls.append("render"))
         env={"universal_account":SimpleNamespace(ACCOUNT_MODULE_BUILD="A3"),"importlib":SimpleNamespace(invalidate_caches=lambda:calls.append("invalidate"),reload=lambda module:current),"st":SimpleNamespace(warning=lambda msg:calls.append("warning"))}
         code=compile(ast.Module(body=checks,type_ignores=[]),"<entrypoint>","exec")
         exec(code,env)
@@ -75,3 +75,13 @@ class PublicResearchTests(unittest.TestCase):
         calls.clear()
         exec(code,env)
         self.assertEqual(calls,["render"])
+
+    def test_private_session_recovery_preserves_owner_checks(self):
+        root=Path(__file__).resolve().parents[1]
+        source=(root/"universal_account.py").read_text()
+        self.assertIn('data.update({"user_id": owner, "platform": "Materia", "currency": "USD"})',source)
+        self.assertIn('identity_exp > time.time()',source)
+        self.assertIn('st.user.tokens["access"]',source)
+        self.assertIn('if exc.code == 401',source)
+        self.assertIn('Reconnect account',source)
+        self.assertIn('row.get("user_id")!=owner',source)
