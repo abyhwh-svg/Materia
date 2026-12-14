@@ -1,5 +1,6 @@
 """Materia - Global Materials Laboratory."""
 
+import importlib
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -20,10 +21,18 @@ st.set_page_config(
     layout="wide"
 )
 # Public research remains available; account access is optional.
-universal_account.render_optional_account()
+# Streamlit reruns app.py in a persistent process. Refresh an outdated
+# imported account module once, rather than reusing its old functions.
+if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) != "A6":
+    importlib.invalidate_caches()
+    universal_account = importlib.reload(universal_account)
+if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) == "A6":
+    universal_account.render_optional_account()
+else:
+    st.warning("Account module update not loaded. Public research remains available.")
 with st.sidebar:
     st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
-    st.caption("Materia build A5 · Account connectivity check")
+    st.caption("Materia build A6 · Account module " + str(getattr(universal_account, "ACCOUNT_MODULE_BUILD", "older revision")) )
 
 # WEBSITE APPEARANCE
 
