@@ -49,6 +49,7 @@ def projects(project_url, token, owner, *, platform=None):
 # Optional sign-in must be configured with a dedicated OAuth client for Materia.
 # Guest browsing never calls authentication or the private project API.
 import os
+import logging
 import time
 from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
@@ -206,14 +207,33 @@ def account_enabled():
         value = st.secrets.get("MATERIA_ACCOUNT_ENABLED", os.environ.get("MATERIA_ACCOUNT_ENABLED", "0"))
     except (FileNotFoundError, KeyError):
         value = os.environ.get("MATERIA_ACCOUNT_ENABLED", "0")
-    return value == "1" or (type(value) is int and value == 1)
+    return (isinstance(value, str) and value.strip() == "1") or (type(value) is int and value == 1)
+
+def log_account_setup():
+    # Diagnostic categories only: never log values, tokens, or exception text.
+    try:
+        flag = st.secrets.get("MATERIA_ACCOUNT_ENABLED")
+        if flag is None:
+            flag_state = "missing"
+        elif account_enabled():
+            flag_state = "enabled"
+        else:
+            flag_state = "not enabled"
+        auth = st.secrets.get("auth", {})
+        required = ("redirect_uri", "cookie_secret", "client_id", "client_secret", "server_metadata_url")
+        auth_state = "present" if all(isinstance(auth.get(k), str) and bool(auth.get(k).strip()) for k in required) else "incomplete"
+    except Exception:
+        flag_state = "unreadable"
+        auth_state = "unreadable"
+    logging.getLogger(__name__).warning("Materia account A3: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
         if not account_enabled():
             st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
-            st.caption("Direct Materia sign-in is not enabled yet. Public research is available.")
+            st.caption("Direct Materia sign-in is not enabled yet. Public research is available. (Account setup A3)")
+            log_account_setup()
             return
         if not st.user.is_logged_in:
             if st.button("Have an account? Log in", key="materia_optional_login"):
