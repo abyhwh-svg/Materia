@@ -20,6 +20,9 @@ st.set_page_config(
     page_icon="🌐",
     layout="wide"
 )
+from network_language import language_menu
+t = language_menu()
+
 # Public research remains available; account access is optional.
 # Streamlit reruns app.py in a persistent process. Refresh an outdated
 # imported account module once, rather than reusing its old functions.
@@ -31,7 +34,7 @@ if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) == "A11":
 else:
     st.warning("Account module update not loaded. Public research remains available.")
 with st.sidebar:
-    st.link_button("Open Motherboard", "https://intergalactic-motherboard.onrender.com/")
+    st.link_button(t("Open Motherboard"), "https://intergalactic-motherboard.onrender.com/")
     st.caption("Materia build A11 · Account module " + str(getattr(universal_account, "ACCOUNT_MODULE_BUILD", "older revision")) )
 
 # WEBSITE APPEARANCE
@@ -81,7 +84,7 @@ materials = pd.DataFrame(
 # NAVIGATION
 
 page = st.sidebar.radio(
-    "Scientific laboratories",
+    t("Scientific laboratories"),
     [
         "Global Materials Atlas",
         "USGS Resource Intelligence",
@@ -92,7 +95,7 @@ page = st.sidebar.radio(
         "Quantum Laboratory",
         "Environmental Chamber",
         "Combination Laboratory"
-    ]
+    ], format_func=t
 )
 
 
@@ -105,7 +108,7 @@ elif page == "USGS Resource Intelligence":
 
 elif page == "Global Materials Atlas":
 
-    st.header("Global Materials Atlas")
+    st.header(t("Global Materials Atlas"))
 
     category = st.radio(
         "Select Earth view",
@@ -163,7 +166,7 @@ elif page == "Global Materials Atlas":
     )
 
     choice = st.selectbox(
-        "Select material",
+        t("Select material"),
         options
     )
 
@@ -350,7 +353,7 @@ elif page == "Global Materials Atlas":
 
 elif page == "Materials Library":
 
-    st.header("Materials Library")
+    st.header(t("Materials Library"))
 
     search = st.text_input(
         "Search materials, symbols or families"
@@ -533,7 +536,7 @@ elif page == "Environmental Chamber":
     st.header("Combined Testing Chamber")
 
     material = st.selectbox(
-        "Material",
+        t("Material"),
         materials["Material"].tolist()
     )
 
