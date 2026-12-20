@@ -24,7 +24,7 @@ st.set_page_config(
 # Refresh language-name dependencies before a cached localization module.
 import network_language_names as _language_names
 import network_language as _network_language
-if "hy" not in _language_names.NATIVE_NAMES or "hy" not in _network_language.LANGUAGES or not hasattr(_network_language, "language_url"):
+if _language_names.LANGUAGE_NAMES.get("hy", {}).get("he") != "եբրայերեն" or "hy" not in _network_language.LANGUAGES or not hasattr(_network_language, "language_url"):
     importlib.invalidate_caches()
     _language_names = importlib.reload(_language_names)
     _network_language = importlib.reload(_network_language)
