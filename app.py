@@ -20,8 +20,16 @@ st.set_page_config(
     page_icon="🌐",
     layout="wide"
 )
-from network_language import language_menu, language_url
-t = language_menu()
+# Streamlit Cloud can retain imported modules across Git updates.
+# Refresh language-name dependencies before a cached localization module.
+import network_language_names as _language_names
+import network_language as _network_language
+if "hy" not in _language_names.NATIVE_NAMES or "hy" not in _network_language.LANGUAGES or not hasattr(_network_language, "language_url"):
+    importlib.invalidate_caches()
+    _language_names = importlib.reload(_language_names)
+    _network_language = importlib.reload(_network_language)
+t = _network_language.language_menu()
+language_url = getattr(_network_language, "language_url", lambda destination: destination)
 
 # Public research remains available; account access is optional.
 # Streamlit reruns app.py in a persistent process. Refresh an outdated
