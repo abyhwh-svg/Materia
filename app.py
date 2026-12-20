@@ -20,7 +20,7 @@ st.set_page_config(
     page_icon="🌐",
     layout="wide"
 )
-from network_language import language_menu
+from network_language import language_menu, language_url
 t = language_menu()
 
 # Public research remains available; account access is optional.
@@ -34,7 +34,7 @@ if getattr(universal_account, "ACCOUNT_MODULE_BUILD", None) == "A11":
 else:
     st.warning("Account module update not loaded. Public research remains available.")
 with st.sidebar:
-    st.link_button(t("Open Motherboard"), "https://intergalactic-motherboard.onrender.com/")
+    st.link_button(t("Open Motherboard"), language_url("https://intergalactic-motherboard.onrender.com/"))
     st.caption("Materia build A11 · Account module " + str(getattr(universal_account, "ACCOUNT_MODULE_BUILD", "older revision")) )
 
 # WEBSITE APPEARANCE
@@ -55,11 +55,11 @@ h1, h2, h3 {
 """, unsafe_allow_html=True)
 
 
-st.title("🌐 MATERIA")
+st.title(t("🌐 MATERIA"))
 
 st.caption(
-    "Global Materials, Environmental Forces "
-    "& Quantum Physics Laboratory"
+    t("Global Materials, Environmental Forces "
+    "& Quantum Physics Laboratory")
 )
 
 
@@ -111,9 +111,9 @@ elif page == "Global Materials Atlas":
     st.header(t("Global Materials Atlas"))
 
     category = st.radio(
-        "Select Earth view",
+        t("Select Earth view"),
         catalog.globe_categories,
-        horizontal=True
+        horizontal=True, format_func=t
     )
 
     selected = materials.copy()
@@ -187,14 +187,14 @@ elif page == "Global Materials Atlas":
     )
 
     measurement = st.selectbox(
-        "Globe measurement",
+        t("Globe measurement"),
         [
             "Reference locations",
             "Total resources",
             "Recoverable reserves",
             "Annual production"
         ]
-    )
+    , format_func=t)
 
     metric_map = {
         "Total resources": "resource_quantity",
@@ -210,8 +210,8 @@ elif page == "Global Materials Atlas":
         if choice == "All in category":
 
             st.info(
-                "Select one material to compare "
-                "resource quantities consistently."
+                t("Select one material to compare "
+                "resource quantities consistently.")
             )
 
         else:
@@ -339,7 +339,7 @@ elif page == "Global Materials Atlas":
         hide_index=True
     )
 
-    st.subheader("Resource Economics")
+    st.subheader(t("Resource Economics"))
 
     st.info(
         "Verified reserves, production volumes, "
@@ -356,7 +356,7 @@ elif page == "Materials Library":
     st.header(t("Materials Library"))
 
     search = st.text_input(
-        "Search materials, symbols or families"
+        t("Search materials, symbols or families")
     )
 
     results = pd.DataFrame(
@@ -370,7 +370,7 @@ elif page == "Materials Library":
         hide_index=True
     )
 
-    st.subheader("Periodic Table Reference")
+    st.subheader(t("Periodic Table Reference"))
 
     import periodictable
 
@@ -398,21 +398,21 @@ elif page == "Materials Library":
 
 elif page == "Fields and Forces":
 
-    st.header("Invisible World Laboratory")
+    st.header(t("Invisible World Laboratory"))
 
     mass = st.number_input(
         "Mass (kg)", min_value=0.0, value=10.0
     )
 
     environment = st.selectbox(
-        "Gravitational environment",
+        t("Gravitational environment"),
         list(fields.ENVIRONMENTS.keys())
     )
 
     gravity = fields.ENVIRONMENTS[environment]
 
     temperature = st.number_input(
-        "Temperature (K)",
+        t("Temperature (K)"),
         min_value=0.01,
         value=293.15
     )
@@ -424,7 +424,7 @@ elif page == "Fields and Forces":
     )
 
     magnetic = st.number_input(
-        "Magnetic field (T)",
+        t("Magnetic field (T)"),
         min_value=0.0,
         value=0.0
     )
@@ -438,7 +438,7 @@ elif page == "Fields and Forces":
     )
 
     st.metric(
-        "Gravitational force",
+        t("Gravitational force"),
         f"{result['weight_n']:.3f} N"
     )
 
@@ -449,20 +449,20 @@ elif page == "Fields and Forces":
 
 elif page == "Oscillation Laboratory":
 
-    st.header("Oscillation & Resonance")
+    st.header(t("Oscillation & Resonance"))
 
     import numpy as np
 
     frequency = st.slider(
-        "Frequency (Hz)", 0.1, 20.0, 2.0
+        t("Frequency (Hz)"), 0.1, 20.0, 2.0
     )
 
     amplitude = st.slider(
-        "Amplitude (mm)", 1.0, 100.0, 20.0
+        t("Amplitude (mm)"), 1.0, 100.0, 20.0
     )
 
     decay = st.slider(
-        "Decay rate (1/s)", 0.0, 2.0, 0.3
+        t("Decay rate (1/s)"), 0.0, 2.0, 0.3
     )
 
     time = np.linspace(0, 5, 1000)
@@ -491,7 +491,7 @@ elif page == "Oscillation Laboratory":
     )
 
     st.metric(
-        "Oscillation period",
+        t("Oscillation period"),
         f"{oscillation.period(frequency):.4f} s"
     )
 
@@ -500,19 +500,19 @@ elif page == "Oscillation Laboratory":
 
 elif page == "Quantum Laboratory":
 
-    st.header("Quantum Physics & Locking")
+    st.header(t("Quantum Physics & Locking"))
 
     material = st.selectbox(
-        "Superconducting material",
+        t("Superconducting material"),
         list(quantum.SUPERCONDUCTORS.keys())
     )
 
     temperature = st.slider(
-        "Temperature (K)", 1.0, 300.0, 77.0
+        t("Temperature (K)"), 1.0, 300.0, 77.0
     )
 
     magnetic = st.slider(
-        "Magnetic field (T)", 0.0, 10.0, 0.5
+        t("Magnetic field (T)"), 0.0, 10.0, 0.5
     )
 
     result = quantum.quantum_locking(
@@ -524,8 +524,8 @@ elif page == "Quantum Laboratory":
     st.json(result)
 
     st.warning(
-        "Temperature screening does not "
-        "confirm quantum locking."
+        t("Temperature screening does not "
+        "confirm quantum locking.")
     )
 
 
@@ -533,7 +533,7 @@ elif page == "Quantum Laboratory":
 
 elif page == "Environmental Chamber":
 
-    st.header("Combined Testing Chamber")
+    st.header(t("Combined Testing Chamber"))
 
     material = st.selectbox(
         t("Material"),
@@ -553,7 +553,7 @@ elif page == "Environmental Chamber":
     )
 
     temperature = st.number_input(
-        "Temperature (K)",
+        t("Temperature (K)"),
         min_value=0.01,
         value=293.15
     )
@@ -565,12 +565,12 @@ elif page == "Environmental Chamber":
     )
 
     magnetic = st.number_input(
-        "Magnetic field (T)",
+        t("Magnetic field (T)"),
         min_value=0.0,
         value=0.0
     )
 
-    if st.button("Assess material"):
+    if st.button(t("Assess material")):
 
         result = chamber.assess_material(
             material,
@@ -596,14 +596,14 @@ elif page == "Environmental Chamber":
 
 elif page == "Combination Laboratory":
 
-    st.header("Material Combination Laboratory")
+    st.header(t("Material Combination Laboratory"))
 
     left, middle, right = st.columns([4, 1, 4])
 
     with left:
 
         first = st.selectbox(
-            "Material A",
+            t("Material A"),
             materials["Material"].tolist()
         )
 
@@ -613,12 +613,12 @@ elif page == "Combination Laboratory":
     with right:
 
         second = st.selectbox(
-            "Material B",
+            t("Material B"),
             materials["Material"].tolist(),
             index=1
         )
 
-    if st.button("Compare materials"):
+    if st.button(t("Compare materials")):
 
         result = chamber.compare_materials(
             [first, second]
@@ -630,14 +630,14 @@ elif page == "Combination Laboratory":
         )
 
         st.info(
-            "This currently compares physical "
+            t("This currently compares physical "
             "properties. It does not predict "
-            "chemical reactions or new compounds."
+            "chemical reactions or new compounds.")
         )
 
 
 st.sidebar.divider()
 
 st.sidebar.caption(
-    "Materia V1 — Independent scientific engine"
+    t("Materia V1 — Independent scientific engine")
 )
