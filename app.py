@@ -133,7 +133,8 @@ def _search_materials(query):
 # Refresh only cached user-interface modules from an older Streamlit build.
 for _module in (usgs_atlas, market_price_ui):
     if (not getattr(_module, "MATERIA_LOCALIZED_UI", False)
-        or (_module is market_price_ui and getattr(_module, "MATERIA_MARKET_DISPLAY_BUILD", 0) != 2)):
+        or (_module is market_price_ui and getattr(_module, "MATERIA_MARKET_DISPLAY_BUILD", 0) != 2)
+        or (_module is usgs_atlas and getattr(_module, "MATERIA_USGS_DISPLAY_BUILD", 0) != 2)):
         importlib.invalidate_caches()
         importlib.reload(_module)
 
@@ -220,7 +221,7 @@ page = st.sidebar.radio(
 if page == "Material Market Pricing":
     market_price_ui.show(t)
 elif page == "USGS Resource Intelligence":
-    usgs_atlas.show(t)
+    usgs_atlas.show(t, locale=st.session_state.get("ns_network_language", "en"))
 
 elif page == "Global Materials Atlas":
 
