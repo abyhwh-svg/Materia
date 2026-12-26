@@ -5,7 +5,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES = ("mn", "nb", "lt", "be", "ka", "az")
+LOCALES = ("mn", "nb", "lt", "be", "ka", "az", "es", "pt", "fr", "de", "ja", "zh", "ar", "hi")
+# The correct French and German term for this scientific label is identical to English.
+SHARED_SCIENTIFIC_TERMS = {("fr", "Phase (rad)"), ("de", "Phase (rad)")}
 
 
 def literal_assignment(tree, name):
@@ -61,12 +63,28 @@ class QuantumLanguageTests(unittest.TestCase):
                 with self.subTest(locale=code, label=label):
                     self.assertEqual(self.effective["en"].get(label), label)
                     translated = self.effective[code].get(label)
-                    self.assertTrue(translated and translated != label)
+                    self.assertTrue(translated and translated.strip())
+                    self.assertIn(label, self.base[code])
+                    if (code, label) not in SHARED_SCIENTIFIC_TERMS:
+                        self.assertNotEqual(translated, label)
                     self.assertEqual(translated, self.base[code][label])
         # Keep ordinary legacy laboratory navigation available.
         for code in LOCALES:
             for label in ("Scientific laboratories", "Global Materials Atlas", "Quantum Laboratory", "Temperature screening does not confirm quantum locking."):
                 self.assertNotEqual(self.effective[code].get(label, label), label)
+
+    def test_scientific_units_are_preserved_in_all_expanded_locales(self):
+        labels = {
+            "Acceleration along measurement axis (µm/s²)": "µm/s²",
+            "Pulse separation (ms)": "ms",
+            "Phase (rad)": "rad",
+            "Wrapped phase (rad)": "rad",
+            "Ideal shot-noise scale (m/s²)": "m/s²",
+        }
+        for code in LOCALES:
+            for label, unit in labels.items():
+                with self.subTest(code=code, label=label):
+                    self.assertIn(unit, self.base[code][label])
 
     def test_locale_selection_and_source_data_fallback(self):
         from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
