@@ -654,6 +654,10 @@ elif page == "Quantum Laboratory":
         "confirm quantum locking.")
     )
 
+    st.divider()
+    from quantum_shuttle_ui import render_materia
+    render_materia(t, language_url)
+
 
 # ENVIRONMENTAL CHAMBER
 
