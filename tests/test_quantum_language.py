@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALES = ("mn", "nb", "lt", "be", "ka", "az", "es", "pt", "fr", "de", "ja", "zh", "ar", "hi", "zh-Hant", "he", "hy", "ko", "ru", "uk", "my", "fa", "it", "el", "ro", "sv", "pl", "lv", "af", "tr")
+LOCALES = ("mn", "nb", "lt", "be", "ka", "az", "es", "pt", "fr", "de", "ja", "zh", "ar", "hi", "zh-Hant", "he", "hy", "ko", "ru", "uk", "my", "fa", "it", "el", "ro", "sv", "pl", "lv", "af", "tr", "ur", "bn", "ne", "mr", "gu", "pa", "ta", "te")
 # The correct French and German term for this scientific label is identical to English.
 SHARED_SCIENTIFIC_TERMS = {("fr", "Phase (rad)"), ("de", "Phase (rad)")}
 
