@@ -656,6 +656,9 @@ elif page == "Quantum Laboratory":
 
     st.divider()
     from quantum_shuttle_ui import render_materia
+    quantum_locale_status = _network_language.quantum_translation_status()
+    if quantum_locale_status:
+        st.info(quantum_locale_status)
     render_materia(t, language_url)
 
 
