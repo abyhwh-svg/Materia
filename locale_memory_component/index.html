@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Language preference</title></head><body>
+<script>
+"use strict";
+const KEY="network.ui.locale.v1";
+function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},location.origin);}
+let previous="";
+window.addEventListener("message",e=>{
+ if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=="streamlit:render")return;
+ const args=e.data.args||{};
+ const signature=JSON.stringify([args.action,args.locale,args.allowed]);
+ if(signature===previous)return;previous=signature;
+ const allowed=Array.isArray(args.allowed)?args.allowed:[];
+ const valid=code=>typeof code==="string"&&allowed.includes(code);
+ let result={ok:false,locale:null};
+ try{
+  if(args.action==="remember"&&valid(args.locale)){
+   sessionStorage.setItem(KEY,args.locale);
+   result={ok:true,locale:args.locale};
+  }else if(args.action==="restore"){
+   const saved=sessionStorage.getItem(KEY);
+   result={ok:true,locale:valid(saved)?saved:null};
+  }
+ }catch{}
+ send("streamlit:setComponentValue",{value:result,dataType:"json"});
+ send("streamlit:setFrameHeight",{height:0});
+});
+send("streamlit:componentReady",{apiVersion:1});
+send("streamlit:setFrameHeight",{height:0});
+</script></body></html>
