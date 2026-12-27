@@ -13,14 +13,21 @@ QUANTUM_DRAFT_LOCALES = ("nan", "sm", "jam", "pdc")
 QUANTUM_PENDING_LOCALES = ("cnh", "ctd", "nv", "rom")
 
 
+QUANTUM_LABELS = ["Quantum matter and light","Interactive educational models of condensates and light–matter correlations. Studio explores proposed engineering applications.","Open Studio engineering","Choose research model","Bose–Einstein condensate","NASA Cold Atom Laboratory","Original research","Bose–Einstein condensate: matter-wave analysis","Gross–Pitaevskii equation: a mean-field model of a dilute condensate. In the example below, lengths, energies and interaction strength are dimensionless harmonic-trap units.","Repulsive interaction strength (dimensionless)","External potential tilt (dimensionless)","Probability density","Position (oscillator units)","Density","Probability normalization","Cloud center","RMS width","Numerical ground-state approximation in a one-dimensional tilted harmonic trap. Higher repulsion generally broadens the cloud. Tilt shifts its center; it does not cancel gravity.","Ideal atom interferometer","Acceleration along measurement axis (µm/s²)","Pulse separation (ms)","Detected atoms","Fringe contrast","Phase (rad)","Wrapped phase (rad)","Ideal shot-noise scale (m/s²)","Assumes aligned 780 nm counterpropagating light pulses and ideal mid-fringe readout. Phase is periodic; ambiguity, vibration, rotation and technical noise limit actual sensors.","Space-based atom interferometry research","Electron–photon entanglement","Illustrative two-qubit state: electron path and photon polarization. This is a conceptual Bell-state model, not a reconstruction of the reported experiment.","Ideal-state visibility","Ideal correlation","Analyzer angle difference (degrees)","Correlation","Ideal maximum CHSH value","Classical CHSH bound","Model exceeds the classical CHSH bound.","Model does not exceed the classical CHSH bound.","No instantaneous signaling, antigravity or energy generation is implied. A real experiment needs measurement settings, uncertainty estimates and statistical validation."]
+
 def quantum_translation_status():
-    """Identify draft or unlocalized quantum content for the selected locale."""
+    """Report dictionary coverage and review status for the quantum module."""
     locale = st.query_params.get("lang", st.session_state.get(_KEY, "en"))
-    if locale in QUANTUM_PENDING_LOCALES:
-        return "Quantum research is currently shown in English for this language. Scientific translation is awaiting fluent-speaker review."
-    if locale in QUANTUM_DRAFT_LOCALES:
-        return "Quantum research uses draft translations in this language. Scientific terminology awaits fluent-speaker review."
-    return None
+    if locale == "en" or locale not in LANGUAGES:
+        return None
+    entries = TRANSLATIONS[locale]
+    covered = sum(label in entries and bool(entries[label].strip()) for label in QUANTUM_LABELS)
+    total = len(QUANTUM_LABELS)
+    if covered == 0:
+        return f"Quantum research: {covered}/{total} labels translated. Quantum research is currently shown in English for this language. Scientific translation is awaiting fluent-speaker review."
+    if covered < total:
+        return f"Quantum research: {covered}/{total} labels translated. Remaining labels appear in English. Scientific terminology awaits fluent-speaker review."
+    return f"Quantum research: {covered}/{total} labels populated with draft translations. Scientific terminology awaits fluent-speaker review."
 
 
 def language_url(destination):

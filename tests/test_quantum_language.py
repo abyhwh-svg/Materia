@@ -1,5 +1,6 @@
 """Regression checks for the Materia quantum matter and light locale expansion."""
 import ast
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -58,6 +59,12 @@ class QuantumLanguageTests(unittest.TestCase):
                 if isinstance(call.func, ast.Attribute) and call.func.attr == "radio":
                     labels.update(ast.literal_eval(call.args[1]))
         self.assertEqual(len(labels), 39)
+        self.assertEqual(labels, set(literal_assignment(self.tree, "QUANTUM_LABELS")))
+        review = json.loads((ROOT / "docs/quantum-locale-review.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(review["source_labels"]), labels)
+        self.assertEqual(set(review["status"]["draft"]), set(LOCALES))
+        self.assertEqual(set(review["status"]["priority_dialect_review"]), {"nan", "sm", "jam", "pdc"})
+        self.assertEqual(set(review["status"]["awaiting_translation"]), {"cnh", "ctd", "nv", "rom"})
         self.assertEqual(len(self.languages), 71)
         self.assertEqual(set(self.languages), set(self.base))
         for code in LOCALES:
@@ -89,16 +96,20 @@ class QuantumLanguageTests(unittest.TestCase):
         method = next(node for node in self.tree.body if isinstance(node, ast.FunctionDef) and node.name == "quantum_translation_status")
         st = SimpleNamespace(query_params={}, session_state={})
         env = dict(st=st, _KEY="ns_network_language",
+                   LANGUAGES=self.languages, TRANSLATIONS=self.base,
+                   QUANTUM_LABELS=literal_assignment(self.tree, "QUANTUM_LABELS"),
                    QUANTUM_DRAFT_LOCALES=literal_assignment(self.tree, "QUANTUM_DRAFT_LOCALES"),
                    QUANTUM_PENDING_LOCALES=literal_assignment(self.tree, "QUANTUM_PENDING_LOCALES"))
         exec(compile(ast.Module(body=[method], type_ignores=[]), "<review>", "exec"), env)
         for code in env["QUANTUM_PENDING_LOCALES"]:
             st.query_params["lang"] = code
+            self.assertIn("0/39", env["quantum_translation_status"]())
             self.assertIn("shown in English", env["quantum_translation_status"]())
-        for code in env["QUANTUM_DRAFT_LOCALES"]:
+        for code in LOCALES:
             st.query_params["lang"] = code
+            self.assertIn("39/39", env["quantum_translation_status"]())
             self.assertIn("draft translations", env["quantum_translation_status"]())
-        for code in ("en", "es", "ti"):
+        for code in ("en", "invalid-locale"):
             st.query_params["lang"] = code
             self.assertIsNone(env["quantum_translation_status"]())
         st.query_params.clear()
