@@ -1,0 +1,59 @@
+{
+  "scope": "Materia quantum matter and light module (39 live interface labels)",
+  "status": {
+    "draft": [
+      "nan",
+      "sm",
+      "jam",
+      "pdc"
+    ],
+    "awaiting_translation": [
+      "cnh",
+      "ctd",
+      "nv",
+      "rom"
+    ]
+  },
+  "review_instructions": "Review terminology and scientific meaning with fluent speakers; choose a dialect/orthography for Romani; preserve units, model limitations and CHSH inequality. Do not replace fallback with incomplete or unreviewed placeholders. Existing navigation translations are separate.",
+  "source_labels": [
+    "Quantum matter and light",
+    "Interactive educational models of condensates and light–matter correlations. Studio explores proposed engineering applications.",
+    "Open Studio engineering",
+    "Choose research model",
+    "Bose–Einstein condensate",
+    "NASA Cold Atom Laboratory",
+    "Original research",
+    "Bose–Einstein condensate: matter-wave analysis",
+    "Gross–Pitaevskii equation: a mean-field model of a dilute condensate. In the example below, lengths, energies and interaction strength are dimensionless harmonic-trap units.",
+    "Repulsive interaction strength (dimensionless)",
+    "External potential tilt (dimensionless)",
+    "Probability density",
+    "Position (oscillator units)",
+    "Density",
+    "Probability normalization",
+    "Cloud center",
+    "RMS width",
+    "Numerical ground-state approximation in a one-dimensional tilted harmonic trap. Higher repulsion generally broadens the cloud. Tilt shifts its center; it does not cancel gravity.",
+    "Ideal atom interferometer",
+    "Acceleration along measurement axis (µm/s²)",
+    "Pulse separation (ms)",
+    "Detected atoms",
+    "Fringe contrast",
+    "Phase (rad)",
+    "Wrapped phase (rad)",
+    "Ideal shot-noise scale (m/s²)",
+    "Assumes aligned 780 nm counterpropagating light pulses and ideal mid-fringe readout. Phase is periodic; ambiguity, vibration, rotation and technical noise limit actual sensors.",
+    "Space-based atom interferometry research",
+    "Electron–photon entanglement",
+    "Illustrative two-qubit state: electron path and photon polarization. This is a conceptual Bell-state model, not a reconstruction of the reported experiment.",
+    "Ideal-state visibility",
+    "Ideal correlation",
+    "Analyzer angle difference (degrees)",
+    "Correlation",
+    "Ideal maximum CHSH value",
+    "Classical CHSH bound",
+    "Model exceeds the classical CHSH bound.",
+    "Model does not exceed the classical CHSH bound.",
+    "No instantaneous signaling, antigravity or energy generation is implied. A real experiment needs measurement settings, uncertainty estimates and statistical validation."
+  ]
+}

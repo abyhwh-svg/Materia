@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ("mn", "nb", "lt", "be", "ka", "az", "es", "pt", "fr", "de", "ja", "zh", "ar", "hi", "zh-Hant", "he", "hy", "ko", "ru", "uk", "my", "fa", "it", "el", "ro", "sv", "pl", "lv", "af", "tr", "ur", "bn", "ne", "mr", "gu", "pa", "ta", "te", "kn", "ml", "si", "th", "km", "vi", "tl", "lo", "am", "sw", "so", "ig", "yo", "zu", "xh", "rw", "uz", "tk", "kk", "ky", "tt", "crh", "ps", "ti")
+LEGACY_LOCALES = LOCALES
+LOCALES += ("nan", "sm", "jam", "pdc")
 # The correct French and German term for this scientific label is identical to English.
 SHARED_SCIENTIFIC_TERMS = {("fr", "Phase (rad)"), ("de", "Phase (rad)")}
 
@@ -68,10 +70,41 @@ class QuantumLanguageTests(unittest.TestCase):
                     if (code, label) not in SHARED_SCIENTIFIC_TERMS:
                         self.assertNotEqual(translated, label)
                     self.assertEqual(translated, self.base[code][label])
-        # Keep ordinary legacy laboratory navigation available.
-        for code in LOCALES:
+        # Preserve the previously verified legacy labels; the draft locales still have broader localization gaps.
+        for code in LEGACY_LOCALES:
             for label in ("Scientific laboratories", "Global Materials Atlas", "Quantum Laboratory", "Temperature screening does not confirm quantum locking."):
                 self.assertNotEqual(self.effective[code].get(label, label), label)
+
+        draft = literal_assignment(self.tree, "QUANTUM_DRAFT_LOCALES")
+        pending = literal_assignment(self.tree, "QUANTUM_PENDING_LOCALES")
+        self.assertEqual(set(draft), {"nan", "sm", "jam", "pdc"})
+        self.assertEqual(set(pending), {"cnh", "ctd", "nv", "rom"})
+        self.assertEqual(set(self.languages) - set(LOCALES) - {"en"}, set(pending))
+        for code in pending:
+            for label in labels:
+                self.assertNotIn(label, self.base[code])
+                self.assertEqual(self.effective[code].get(label, label), label)
+
+    def test_quantum_translation_status_distinguishes_drafts_and_missing_locales(self):
+        method = next(node for node in self.tree.body if isinstance(node, ast.FunctionDef) and node.name == "quantum_translation_status")
+        st = SimpleNamespace(query_params={}, session_state={})
+        env = dict(st=st, _KEY="ns_network_language",
+                   QUANTUM_DRAFT_LOCALES=literal_assignment(self.tree, "QUANTUM_DRAFT_LOCALES"),
+                   QUANTUM_PENDING_LOCALES=literal_assignment(self.tree, "QUANTUM_PENDING_LOCALES"))
+        exec(compile(ast.Module(body=[method], type_ignores=[]), "<review>", "exec"), env)
+        for code in env["QUANTUM_PENDING_LOCALES"]:
+            st.query_params["lang"] = code
+            self.assertIn("shown in English", env["quantum_translation_status"]())
+        for code in env["QUANTUM_DRAFT_LOCALES"]:
+            st.query_params["lang"] = code
+            self.assertIn("draft translations", env["quantum_translation_status"]())
+        for code in ("en", "es", "ti"):
+            st.query_params["lang"] = code
+            self.assertIsNone(env["quantum_translation_status"]())
+        st.query_params.clear()
+        st.session_state["ns_network_language"] = "nv"
+        self.assertIn("shown in English", env["quantum_translation_status"]())
+        self.assertIn("st.info(quantum_locale_status)", (ROOT / "app.py").read_text(encoding="utf-8"))
 
     def test_scientific_units_are_preserved_in_all_expanded_locales(self):
         labels = {
