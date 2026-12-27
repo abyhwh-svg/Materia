@@ -55,12 +55,13 @@ import time
 from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
 import streamlit as st
+from network_language import translate, language_url
 import catalog
 from project_sections_studio import render_project_summary, render_assessment, render_requirements
 
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
-ACCOUNT_MODULE_BUILD = "A11"
+ACCOUNT_MODULE_BUILD = "A12"
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -144,7 +145,7 @@ def render_material_editor(rows, token, owner):
     if isinstance(design, dict):
         st.caption("Saved design estimate; review before purchasing.")
         render_requirements(design)
-        st.link_button("Review design in Studio", "https://studio-hosted-preview.onrender.com/")
+        st.link_button(translate("Review design in Studio"), language_url("https://studio-hosted-preview.onrender.com/"))
     assessment = row["project_data"].get("studio_physics_assessment")
     if isinstance(assessment, dict) and assessment.get("schema") == "studio.physics_screen.v1":
         with st.expander("Saved Studio scientific assessment"):
@@ -216,15 +217,15 @@ def account_enabled():
 
 def log_account_setup():
     flag_state, auth_state = account_setup_status()
-    logging.getLogger(__name__).warning("Materia account A11: activation=%s; auth fields=%s", flag_state, auth_state)
+    logging.getLogger(__name__).warning("Materia account A12: activation=%s; auth fields=%s", flag_state, auth_state)
 
 def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
         if not account_enabled():
-            st.link_button("Have an account? Open Motherboard", "https://intergalactic-motherboard.onrender.com/#account")
+            st.link_button(translate("Have an account? Open Motherboard"), language_url("https://intergalactic-motherboard.onrender.com/#account"))
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A11: activation {flag_state}; auth fields {auth_state})")
+            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A12: activation {flag_state}; auth fields {auth_state})")
             log_account_setup()
             return
         if not st.user.is_logged_in:
@@ -246,19 +247,19 @@ def render_optional_account():
         if not isinstance(token, str) or not token:
             raise ValueError("Missing access token")
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A11: session)")
+        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A12: session)")
         if st.sidebar.button("Reconnect account", key="materia_reconnect_session"):
             st.login()
         return
     try:
         rows = [row for row in projects(PROJECT_URL, token, owner) if row.get("platform") in RESEARCH_PLATFORMS]
     except HTTPError as exc:
-        st.sidebar.warning(f"Private project access could not be verified (A11: HTTP {exc.code}). Public research remains available.")
+        st.sidebar.warning(f"Private project access could not be verified (A12: HTTP {exc.code}). Public research remains available.")
         if exc.code == 401 and st.sidebar.button("Reconnect account", key="materia_reconnect_api"):
             st.login()
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A11: connection)")
+        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A12: connection)")
         if st.sidebar.button("Retry project connection", key="materia_retry_projects"):
             st.rerun()
         return
@@ -273,5 +274,5 @@ def render_optional_account():
                 from showcase_settings import render_showcase
                 render_showcase(item,PROJECT_URL,token,owner,public_config,NoRedirect)
         render_material_editor(rows, token, owner)
-        st.link_button("Open Studio", "https://studio-hosted-preview.onrender.com/")
-        st.link_button("Open Inventor", "https://invention-bridge.onrender.com/")
+        st.link_button(translate("Open Studio"), language_url("https://studio-hosted-preview.onrender.com/"))
+        st.link_button(translate("Open Inventor"), language_url("https://invention-bridge.onrender.com/"))
