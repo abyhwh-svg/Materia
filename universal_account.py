@@ -62,6 +62,7 @@ from project_sections_studio import render_project_summary, render_assessment, r
 PROJECT_URL = "https://jrlxluvsmljcpvxuhgfd.supabase.co"
 RESEARCH_PLATFORMS = ("Materia", "Studio", "Inventor")
 ACCOUNT_MODULE_BUILD = "A12"
+ACCOUNT_UI_BUILD = 113
 
 def write_research_project(token, owner, payload, existing=None):
     """Write only a new, versioned research workspace or update its own row.
@@ -118,62 +119,62 @@ def material_budget(materials, connections=()):
 
 
 def render_material_editor(rows, token, owner):
-    st.subheader("Save materials to a research project")
+    st.subheader(translate("Save materials to a research project"))
     with st.form("new_shared_research_project"):
-        name = st.text_input("New project name", max_chars=160)
-        create = st.form_submit_button("Create private project")
+        name = st.text_input(translate("New project name"), max_chars=160)
+        create = st.form_submit_button(translate("Create private project"))
         if create and name.strip():
             try:
                 write_research_project(token, owner, {"project_name": name.strip(), "materials": [],
                     "project_data": {"research_workspace_version": 1, "connections": [],
                                      "budget": material_budget([])}})
             except HTTPError as exc:
-                st.warning(f"Project creation was rejected (HTTP {exc.code}). Check your session before retrying.")
+                st.warning(translate("Project creation was rejected (HTTP {code}). Check your session before retrying.").format(code=exc.code))
             except (OSError, ValueError, KeyError, TypeError):
-                st.warning("Project creation could not be confirmed. Check your projects before retrying.")
+                st.warning(translate("Project creation could not be confirmed. Check your projects before retrying."))
             else:
                 st.rerun()
     editable = {r["id"]: r for r in rows if isinstance(r.get("project_data"), dict)
                 and r["project_data"].get("research_workspace_version") == 1
                 and r.get("currency") == "USD" and isinstance(r.get("materials"), list)}
     if not editable:
-        st.caption("Create a new shared project to save material selections. Existing records remain unchanged.")
+        st.caption(translate("Create a new shared project to save material selections. Existing records remain unchanged."))
         return
-    selected = st.selectbox("Active research project", list(editable), format_func=lambda key: editable[key]["project_name"])
+    selected = st.selectbox(translate("Active research project"), list(editable), format_func=lambda key: editable[key]["project_name"])
     row = editable[selected]
     design = row["project_data"].get("studio_material_requirements")
     if isinstance(design, dict):
-        st.caption("Saved design estimate; review before purchasing.")
+        st.caption(translate("Saved design estimate; review before purchasing."))
         render_requirements(design)
         st.link_button(translate("Review design in Studio"), language_url("https://studio-hosted-preview.onrender.com/"))
     assessment = row["project_data"].get("studio_physics_assessment")
     if isinstance(assessment, dict) and assessment.get("schema") == "studio.physics_screen.v1":
-        with st.expander("Saved Studio scientific assessment"):
+        with st.expander(translate("Saved Studio scientific assessment")):
             render_assessment(assessment)
     names = sorted({r[0] for r in catalog.rows})
-    name = st.selectbox("Material", names, key="project_material_name")
-    pricing = st.radio("Pricing method", ["No price yet", "Manual reference / supplier quote", "Latest published market benchmark"], key="material_price_method")
+    name = st.selectbox(translate("Material"), names, format_func=translate, key="project_material_name")
+    pricing = st.radio(translate("Pricing method"), ["No price yet", "Manual reference / supplier quote", "Latest published market benchmark"], format_func=translate, key="material_price_method")
     benchmark = None
     if pricing == "Latest published market benchmark":
         from market_price_ui import benchmarks
         records, error = benchmarks()
         benchmark = records.get(name)
         if error or not benchmark:
-            st.warning("No matching published benchmark available. Choose manual pricing or leave the price unknown.")
+            st.warning(translate("No matching published benchmark available. Choose manual pricing or leave the price unknown."))
         else:
-            st.write(f"Monthly benchmark: USD {benchmark['unit_price_usd_per_kg']:,.4f}/kg • {benchmark['price_as_of'][:7]}")
-            if benchmark["stale"]: st.warning("Older published observation; confirm current supplier pricing.")
+            st.write(translate("Monthly benchmark: USD {price}/kg • {month}").format(price=f"{benchmark['unit_price_usd_per_kg']:,.4f}", month=benchmark["price_as_of"][:7]))
+            if benchmark["stale"]: st.warning(translate("Older published observation; confirm current supplier pricing."))
             st.caption(benchmark["price_source"])
     with st.form("save_material_selection"):
-        quantity = st.number_input("Required quantity (kg)", min_value=0.001, value=1.0, step=0.1)
+        quantity = st.number_input(translate("Required quantity (kg)"), min_value=0.001, value=1.0, step=0.1)
         known = pricing == "Manual reference / supplier quote"
-        price = st.number_input("Unit price (USD/kg)", min_value=0.0, value=0.0, disabled=not known)
-        source = st.text_input("Price source / supplier", max_chars=300, disabled=not known)
-        price_date = st.date_input("Price as-of date", value=date.today(), max_value=date.today(), disabled=not known)
-        save = st.form_submit_button("Save material to project", disabled=pricing == "Latest published market benchmark" and benchmark is None)
+        price = st.number_input(translate("Unit price (USD/kg)"), min_value=0.0, value=0.0, disabled=not known)
+        source = st.text_input(translate("Price source / supplier"), max_chars=300, disabled=not known)
+        price_date = st.date_input(translate("Price as-of date"), value=date.today(), max_value=date.today(), disabled=not known)
+        save = st.form_submit_button(translate("Save material to project"), disabled=pricing == "Latest published market benchmark" and benchmark is None)
     if save:
         if known and not source.strip():
-            st.warning("Enter the source for the quoted or reference price.")
+            st.warning(translate("Enter the source for the quoted or reference price."))
             return
         line = {"material": name, "quantity_kg": quantity, "unit_price_usd_per_kg": price if known else None,
                 "price_source": source.strip() if known else None, "price_as_of": price_date.isoformat() if known else None,
@@ -189,10 +190,10 @@ def render_material_editor(rows, token, owner):
         try:
             write_research_project(token, owner, {"materials": materials, "project_data": data}, existing=row)
         except (OSError, ValueError, KeyError, TypeError):
-            st.warning("Save not confirmed. Refresh the project before retrying.")
+            st.warning(translate("Save not confirmed. Refresh the project before retrying."))
         else:
             st.rerun()
-    st.caption("Saved prices are dated snapshots; refresh and save explicitly to update a project. Published market benchmarks are not supplier quotes. Unpriced items are excluded from the subtotal.")
+    st.caption(translate("Saved prices are dated snapshots; refresh and save explicitly to update a project. Published market benchmarks are not supplier quotes. Unpriced items are excluded from the subtotal."))
 
 
 def account_setup_status():
@@ -219,23 +220,27 @@ def log_account_setup():
     flag_state, auth_state = account_setup_status()
     logging.getLogger(__name__).warning("Materia account A12: activation=%s; auth fields=%s", flag_state, auth_state)
 
+def _account_entry_label(phrase, fallback):
+    translated = translate(phrase)
+    return translate(fallback) if translated == phrase else translated
+
 def render_optional_account():
     _, account = st.columns([3, 1])
     with account:
         if not account_enabled():
-            st.link_button(translate("Have an account? Open Motherboard"), language_url("https://intergalactic-motherboard.onrender.com/#account"))
+            st.link_button(_account_entry_label("Have an account? Open Motherboard", "Open Motherboard"), language_url("https://intergalactic-motherboard.onrender.com/#account"))
             flag_state, auth_state = account_setup_status()
-            st.caption(f"Direct Materia sign-in is not enabled yet. Public research is available. (A12: activation {flag_state}; auth fields {auth_state})")
+            st.caption(translate("Direct Materia sign-in is not enabled yet. Public research is available. (A12: activation {flag}; auth fields {auth})").format(flag=translate(flag_state), auth=translate(auth_state)))
             log_account_setup()
             return
         if not st.user.is_logged_in:
-            if st.button("Have an account? Log in", key="materia_optional_login"):
+            if st.button(_account_entry_label("Have an account? Log in", "Log in"), key="materia_optional_login"):
                 try:
                     st.login()
                 except Exception:
-                    st.error("Sign-in could not start. Public research remains available.")
+                    st.error(translate("Sign-in could not start. Public research remains available."))
             return
-        if st.button("Sign out", key="materia_logout"):
+        if st.button(_account_entry_label("Sign out", "Log out"), key="materia_logout"):
             st.logout()
             return
     try:
@@ -247,29 +252,29 @@ def render_optional_account():
         if not isinstance(token, str) or not token:
             raise ValueError("Missing access token")
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Your private project session needs to be renewed. Public research remains available. (A12: session)")
-        if st.sidebar.button("Reconnect account", key="materia_reconnect_session"):
+        st.sidebar.warning(translate("Your private project session needs to be renewed. Public research remains available. (A12: session)"))
+        if st.sidebar.button(translate("Reconnect account"), key="materia_reconnect_session"):
             st.login()
         return
     try:
         rows = [row for row in projects(PROJECT_URL, token, owner) if row.get("platform") in RESEARCH_PLATFORMS]
     except HTTPError as exc:
-        st.sidebar.warning(f"Private project access could not be verified (A12: HTTP {exc.code}). Public research remains available.")
-        if exc.code == 401 and st.sidebar.button("Reconnect account", key="materia_reconnect_api"):
+        st.sidebar.warning(translate("Private project access could not be verified (A12: HTTP {code}). Public research remains available.").format(code=exc.code))
+        if exc.code == 401 and st.sidebar.button(translate("Reconnect account"), key="materia_reconnect_api"):
             st.login()
         return
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError):
-        st.sidebar.warning("Private project service could not be verified. Public research remains available. (A12: connection)")
-        if st.sidebar.button("Retry project connection", key="materia_retry_projects"):
+        st.sidebar.warning(translate("Private project service could not be verified. Public research remains available. (A12: connection)"))
+        if st.sidebar.button(translate("Retry project connection"), key="materia_retry_projects"):
             st.rerun()
         return
     with st.sidebar:
-        st.header("My research projects")
-        st.caption("Private account • Materia, Studio and Inventor")
+        st.header(translate("My research projects"))
+        st.caption(translate("Private account • Materia, Studio and Inventor"))
         if not rows:
-            st.caption("No saved research projects.")
+            st.caption(translate("No saved research projects."))
         for item in rows:
-            with st.expander(str(item.get("project_name") or "Untitled") + " · " + str(item.get("platform") or "")):
+            with st.expander(str(item.get("project_name") or translate("Untitled")) + " · " + str(item.get("platform") or "")):
                 render_project_summary(item)
                 from showcase_settings import render_showcase
                 render_showcase(item,PROJECT_URL,token,owner,public_config,NoRedirect)
