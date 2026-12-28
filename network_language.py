@@ -24,10 +24,10 @@ def quantum_translation_status():
     covered = sum(label in entries and bool(entries[label].strip()) for label in QUANTUM_LABELS)
     total = len(QUANTUM_LABELS)
     if covered == 0:
-        return f"Quantum research: {covered}/{total} labels translated. Quantum research is currently shown in English for this language. Scientific translation is awaiting fluent-speaker review."
+        return entries.get("Quantum research: {covered}/{total} labels translated. Quantum research is currently shown in English for this language. Scientific translation is awaiting fluent-speaker review.", "Quantum research: {covered}/{total} labels translated. Quantum research is currently shown in English for this language. Scientific translation is awaiting fluent-speaker review.").format(covered=covered, total=total)
     if covered < total:
-        return f"Quantum research: {covered}/{total} labels translated. Remaining labels appear in English. Scientific terminology awaits fluent-speaker review."
-    return f"Quantum research: {covered}/{total} labels populated with draft translations. Scientific terminology awaits fluent-speaker review."
+        return entries.get("Quantum research: {covered}/{total} labels translated. Remaining labels appear in English. Scientific terminology awaits fluent-speaker review.", "Quantum research: {covered}/{total} labels translated. Remaining labels appear in English. Scientific terminology awaits fluent-speaker review.").format(covered=covered, total=total)
+    return entries.get("Quantum research: {covered}/{total} labels populated with draft translations. Scientific terminology awaits fluent-speaker review.", "Quantum research: {covered}/{total} labels populated with draft translations. Scientific terminology awaits fluent-speaker review.").format(covered=covered, total=total)
 
 
 def language_url(destination):
@@ -63,7 +63,7 @@ def language_menu():
     # Streamlit selectboxes include type-to-search and are native keyboard-accessible controls.
     empty, controls = st.columns([3, 2])
     with controls:
-        chosen = st.selectbox("🌐 " + TRANSLATIONS[selected]["Language"], LANGUAGE_ORDER[selected], format_func=lambda key: LANGUAGE_NAMES[selected][key] + '  —  ' + NATIVE_NAMES[key] + ('  (translation in development)' if key in PENDING_LANGUAGES else ''), key=widget_key, on_change=_remember, args=(widget_key,))
+        chosen = st.selectbox("🌐 " + TRANSLATIONS[selected]["Language"], LANGUAGE_ORDER[selected], format_func=lambda key: LANGUAGE_NAMES[selected][key] + '  —  ' + NATIVE_NAMES[key] + ('  (' + TRANSLATIONS[selected].get('translation in development', 'translation in development') + ')' if key in PENDING_LANGUAGES else ''), key=widget_key, on_change=_remember, args=(widget_key,))
         if chosen != "en":
             st.caption(_NOTES[chosen])
             covered = sum(TRANSLATIONS[chosen].get(k, k) != v for k, v in TRANSLATIONS["en"].items())

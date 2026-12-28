@@ -15,7 +15,7 @@ class PublicResearchTests(unittest.TestCase):
         self.assertIn("if not account_enabled():",account)
         self.assertIn('st.secrets.get("MATERIA_ACCOUNT_ENABLED"',account)
         self.assertIn("if not st.user.is_logged_in:",account)
-        self.assertIn('if st.button("Have an account? Log in"',account)
+        self.assertIn('if st.button(_account_entry_label("Have an account? Log in", "Log in")',account)
     def test_research_navigation_retained(self):
         source=(Path(__file__).resolve().parents[1]/"app.py").read_text()
         for label in ("Scientific laboratories","Global Materials Atlas","USGS Resource Intelligence"):
